@@ -361,6 +361,165 @@ body.idle { cursor: none; }
 }
 
 </style>
+<script>
+/* Harmonic Field — Live Guard
+   A safety net for live sessions. Loaded before the app so it can protect every loop.
+   1. Animation loops survive errors (a thrown frame re-schedules itself instead of freezing the screen).
+   2. Audio watchdog (every 1 s):
+      - unexpected pause/interruption  -> resume (or a big "tap to restore sound" if the browser needs a touch)
+      - audio clock stalled (output device dropped, Bluetooth, sleep) -> rebuild the engine
+      - broken signal (NaN / Infinity, or the output chain went dead while the drone is playing) -> rebuild
+      Rebuilds keep every setting and fade back in. Max one rebuild per 8 s.
+   3. Keeps the screen awake (Wake Lock) so the device doesn't sleep mid-session.
+   4. Recovers the WebGL visuals if the GPU context is lost.
+   Intentional silence (Pause, Sleep timer, volume at 0) is never "fixed". */
+(() => {
+  const log = [];
+  const note = (msg, kind = 'info') => {
+    log.push({ t: new Date().toISOString().slice(11, 19), msg, kind }); if (log.length > 50) log.shift();
+    showPill(msg, kind);
+  };
+  window.__guard = { log, stats: { recovered: 0, resumed: 0, errors: 0 } };
+  const S = window.__guard.stats;
+
+  /* ---------- 1. unbreakable animation loops ---------- */
+  const raf = window.requestAnimationFrame.bind(window);
+  let lastErrT = 0;
+  window.requestAnimationFrame = cb => raf(t => {
+    try { cb(t); }
+    catch (e) {
+      S.errors++;
+      if (performance.now() - lastErrT > 10000) { lastErrT = performance.now(); console.warn('[guard] frame error', e); }
+      window.requestAnimationFrame(cb); // keep the loop alive
+    }
+  });
+  window.addEventListener('error', e => { S.errors++; console.warn('[guard] error', e.message); });
+  window.addEventListener('unhandledrejection', e => { S.errors++; console.warn('[guard] rejection', e.reason); });
+
+  /* ---------- on-screen health pill (only appears when something happened) ---------- */
+  let pill, pillT, tap;
+  function ensureUI() {
+    if (pill || !document.body) return;
+    const css = document.createElement('style');
+    css.textContent = `
+      #hf-guard-pill{position:fixed;left:14px;top:14px;z-index:99;padding:7px 12px;border-radius:999px;font:500 12px/1.2 Satoshi,system-ui,sans-serif;
+        color:#efe8dc;background:rgba(14,14,24,.82);border:1px solid rgba(143,211,197,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+        opacity:0;transform:translateY(-6px);transition:opacity .4s,transform .4s;pointer-events:none}
+      #hf-guard-pill.on{opacity:1;transform:none}
+      #hf-guard-pill.warn{border-color:rgba(255,150,90,.7)}
+      body.projection #hf-guard-pill, body.ctl-hidden #hf-guard-pill{display:none}
+      #hf-guard-tap{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(7,7,13,.55);cursor:pointer}
+      #hf-guard-tap.on{display:grid}
+      #hf-guard-tap div{padding:18px 30px;border-radius:999px;background:#e8a85c;color:#1a1208;font:700 17px Satoshi,system-ui,sans-serif;box-shadow:0 0 60px rgba(232,168,92,.35)}`;
+    document.head.appendChild(css);
+    pill = document.createElement('div'); pill.id = 'hf-guard-pill'; pill.setAttribute('role', 'status');
+    tap = document.createElement('div'); tap.id = 'hf-guard-tap'; tap.innerHTML = '<div>Tap to restore sound</div>';
+    tap.addEventListener('pointerdown', async () => {
+      const E = eng(); tap.classList.remove('on');
+      if (E && E.ctx) { try { await E.ctx.resume(); } catch {} if (E.ctx.state !== 'running') await rebuild('tap'); }
+    });
+    document.body.append(pill, tap);
+  }
+  function showPill(msg, kind) {
+    ensureUI(); if (!pill) return;
+    pill.textContent = msg; pill.classList.toggle('warn', kind === 'warn'); pill.classList.add('on');
+    clearTimeout(pillT); pillT = setTimeout(() => pill.classList.remove('on'), 5000);
+  }
+  const needTap = on => { ensureUI(); tap && tap.classList.toggle('on', on); };
+
+  /* ---------- 2. audio watchdog ---------- */
+  const eng = () => window.__hf && window.__hf.engine;
+  const isSleeping = () => { const s = window.__hf && window.__hf.sleep; return !!(s && s.slept); };
+  const expectSound = E => !isSleeping() && (E.volume ?? 1) * (E.sleepMul ?? 1) > .01;
+  let probeCtx = null, probe = null, buf = null, lastCT = -1, lastWall = 0, stallFor = 0, deadFor = 0, lastRebuild = 0, rebuilding = false;
+  const recentRebuilds = [];
+
+  function attachProbe(E) {
+    // tap the signal right after the master gain: if this has sound but the final output is dead, the chain is broken
+    try {
+      probe = E.ctx.createAnalyser(); probe.fftSize = 1024; E.master.connect(probe);
+      buf = new Float32Array(1024); probeCtx = E.ctx;
+    } catch { probe = null; }
+  }
+  const stats = an => {
+    an.getFloatTimeDomainData(buf);
+    let s = 0, bad = 0;
+    for (let i = 0; i < buf.length; i++) { const x = buf[i]; if (!Number.isFinite(x)) bad++; else s += x * x; }
+    return { rms: Math.sqrt(s / buf.length), bad };
+  };
+
+  async function rebuild(why) {
+    const E = eng(); if (!E || rebuilding) return;
+    const now = performance.now();
+    if (now - lastRebuild < 8000) return;
+    rebuilding = true; lastRebuild = now; recentRebuilds.push(now);
+    while (recentRebuilds.length && now - recentRebuilds[0] > 120000) recentRebuilds.shift();
+    console.warn('[guard] rebuilding audio:', why);
+    try {
+      await E.restart();
+      S.recovered++;
+      probe = null; lastCT = -1; stallFor = deadFor = 0;
+      if (E.ctx.state !== 'running') needTap(true);
+      note(recentRebuilds.length >= 3 ? 'Sound recovered again. Consider a lighter scene or reloading between sets.' : 'Sound engine recovered automatically', recentRebuilds.length >= 3 ? 'warn' : 'info');
+    } catch (e) { note('Could not rebuild sound: tap to retry', 'warn'); needTap(true); }
+    rebuilding = false;
+  }
+
+  setInterval(async () => {
+    const E = eng(); if (!E || !E.ctx || rebuilding) return;
+    const c = E.ctx;
+    if (c.state === 'closed') return;
+    // unexpected pause / iOS interruption
+    if (c.state !== 'running') {
+      const intentional = isSleeping() || (E.master && E.master.gain.value < .01);
+      if (!intentional) {
+        try { await c.resume(); } catch {}
+        if (c.state === 'running') { S.resumed++; note('Sound resumed'); needTap(false); }
+        else needTap(true);
+      }
+      lastCT = -1; return;
+    }
+    needTap(false);
+    if (probeCtx !== c || !probe) attachProbe(E);
+    // stalled audio clock: the device stopped pulling audio
+    const wall = performance.now();
+    if (lastCT >= 0 && wall - lastWall > 500) {
+      const adv = c.currentTime - lastCT, real = (wall - lastWall) / 1000;
+      stallFor = adv < real * .2 ? stallFor + real : 0;
+      if (stallFor > 2.5) { stallFor = 0; return rebuild('audio clock stalled'); }
+    }
+    lastCT = c.currentTime; lastWall = wall;
+    // broken signal
+    if (!probe || !E.analyser) return;
+    const pre = stats(probe), out = stats(E.analyser);
+    if (pre.bad || out.bad) return rebuild('invalid samples');
+    if (expectSound(E) && E.master.gain.value > .02 && pre.rms > 1e-4 && out.rms < 1e-6) {
+      deadFor++; if (deadFor >= 3) { deadFor = 0; return rebuild('output went silent'); }
+    } else deadFor = 0;
+  }, 1000);
+
+  /* ---------- 3. keep the screen awake ---------- */
+  let lock = null;
+  async function wake() {
+    if (!('wakeLock' in navigator) || document.hidden || lock) return;
+    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
+  }
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, wake, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+  /* ---------- 4. WebGL context loss ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('canvas').forEach(cv => {
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); console.warn('[guard] visuals lost'); }, false);
+      cv.addEventListener('webglcontextrestored', () => {
+        const V = window.__hf && window.__hf.visual;
+        try { if (V && V._init) { V._init(); note('Visuals restored'); } } catch {}
+      }, false);
+    });
+  });
+})();
+
+</script>
 <script>document.documentElement.classList.add('js');
 window.addEventListener('error',function(e){var n=document.getElementById('hf-err');if(n){n.hidden=false;n.textContent='Something went wrong starting Harmonic Field: '+(e.message||e);}});</script>
 </head>
