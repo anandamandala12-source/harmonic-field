@@ -121,7 +121,7 @@ body::before { content: ''; position: fixed; inset: -20%; pointer-events: none; 
 .xy-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: hsl(var(--h), 80%, 65%); box-shadow: 0 0 28px 6px hsla(var(--h), 85%, 60%, .5); pointer-events: none; }
 .xy.heat .xy-dot { box-shadow: 0 0 calc(18px + var(--heat) * 40px) calc(4px + var(--heat) * 10px) hsla(18, 95%, 58%, .6); }
 
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
 .tabs button { height: 42px; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); border-bottom: 2px solid transparent; }
 .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
 .pane { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; }
@@ -159,6 +159,17 @@ body.proj-view .proj-wait { pointer-events: auto; }
 .so-t { font-family: var(--font-display); font-size: 28px; margin-bottom: 8px; } .so-s { color: var(--muted); } .so-s.dim { color: var(--faint); font-size: 12px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 [hidden] { display: none !important; }
+
+.vled { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 6px; vertical-align: middle; background: var(--faint); }
+.vled.on { background: #8fd3c5; box-shadow: 0 0 8px #8fd3c5; }
+.vmeter { position: relative; height: 26px; border-radius: 9px; border: 1px solid var(--line-2); overflow: hidden; background: rgba(255,255,255,.02); }
+.vm-lvl { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(239,232,220,.14); }
+.vm-amt { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, rgba(143,211,197,.25), rgba(143,211,197,.75)); mix-blend-mode: screen; }
+.vm-floor { position: absolute; top: 0; bottom: 0; width: 2px; background: #e8a85c; left: 0; }
+.hint { font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+#catch[aria-pressed=true] { border-color: var(--accent); color: var(--text); background: rgba(232,168,92,.15); animation: arm 1s ease-in-out infinite; }
+@keyframes arm { 50% { box-shadow: 0 0 16px rgba(232,168,92,.5); } }
+.pane > * { flex-shrink: 0; }
 
 </style>
 <script>
@@ -378,6 +389,7 @@ body.proj-view .proj-wait { pointer-events: auto; }
         <button role="tab" data-tab="breath" aria-selected="true">Breath</button>
         <button role="tab" data-tab="pulse" aria-selected="false">Pulse</button>
         <button role="tab" data-tab="mix" aria-selected="false">Mix</button>
+        <button role="tab" data-tab="voice" aria-selected="false">Voice<span class="vled" id="vled"></span></button>
       </nav>
       <div class="pane" data-pane="breath">
         <div class="row"><button class="chip big" id="breath-on" aria-pressed="true">Breathing</button><span class="mono" id="breath-rd"></span></div>
@@ -397,6 +409,17 @@ body.proj-view .proj-wait { pointer-events: auto; }
         <div class="chips" id="links"></div>
         <div class="sub">Fade length (the root fades last)</div>
         <div class="chips" id="fade-mins"></div>
+      </div>
+      <div class="pane" data-pane="voice" hidden>
+        <div class="row"><button class="chip big" id="mic-on" aria-pressed="false">Mic off</button><span class="mono" id="mic-name"></span></div>
+        <div class="vmeter" id="vmeter"><div class="vm-lvl" id="vm-lvl"></div><div class="vm-floor" id="vm-floor"></div><div class="vm-amt" id="vm-amt"></div></div>
+        <div class="row"><span class="mono" id="vpitch">sing or play a bowl</span></div>
+        <div class="chips"><button class="chip" id="learn-room">Learn room</button><button class="chip" id="catch">Catch root</button></div>
+        <div class="sub">Your loudness moves</div>
+        <div class="chips" id="vdest"></div>
+        <div class="chips"><button class="chip link" id="vfollow" aria-pressed="true">Spotlight follows your note</button></div>
+        <div class="ribs" id="voice-ribs"></div>
+        <p class="hint">Before the session, start the drone, stay quiet and tap Learn room. That measures how much of the speakers the mic picks up, shown as the line on the meter, and only sound above it moves things. If anything starts to howl, the voice backs itself off.</p>
       </div>
     </section>
   </main>
@@ -826,7 +849,7 @@ class HarmonicEngine {
       beating: clamp(p.beating + g.swell * .15),
       density: clamp(p.density + g.swell * .1),
       timbre: p.timbre,
-      depth: clamp(p.depth + xy.y * .3 + g.suspend * .2),
+      depth: clamp(p.depth + xy.y * .3 + g.suspend * .2 + (this.vSpace || 0)),
       air: clamp(p.air + g.submerge * .15),
       warmth: clamp(p.warmth + xy.x * .2 + g.swell * .2 - g.submerge * .55),
       motion: clamp(p.motion + g.swell * .2),
@@ -1811,7 +1834,8 @@ class TouchFX {
     const F0 = P0.g.gain.value * E.droneBus.gain.value * E.droneDry.gain.value * E.master.gain.value * pulseAvg * this.room.gain.value;
     this.keep.gain.setTargetAtTime(Math.max(0, F0 * (this.fundMul - lvl * this.fadeMul)), now, .12);
     // heat (saturation) with auto-gain
-    const h = this.heat, k = 1 + h * 9;
+    const vm = this.voiceMod || {};
+    const h = Math.min(1, this.heat + (vm.heat || 0)), k = 1 + h * 9;
     if (Math.abs(k - this._k) > .25) { this._k = k; const n = 1024, cv = new Float32Array(n), t = Math.tanh(k); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(x * k) / t; } this.shaper.curve = cv; }
     this.wet.gain.setTargetAtTime(h * .8 / (1 + h * 1.4), now, .1);
     this.dry.gain.setTargetAtTime(1 - h * .55, now, .1);
@@ -1819,18 +1843,22 @@ class TouchFX {
     let cents = 0;
     if (this.breathOn && this.targets.filter) cents += -(1 - raw) * D * 2600;
     if (this.links.heatFilter) cents += -h * 1500;
+    cents += vm.filter || 0;
     if (this.cs) this.cs.offset.setTargetAtTime(cents, now, .1);
     // textures make room for themselves
     const tex = E.ctl.textures ?? .4;
     this.room.gain.setTargetAtTime(this.links.room ? 1 - Math.max(0, tex - .45) * .55 : 1, now, .4);
     // echo send
-    this.echoSend.gain.setTargetAtTime(this.echo * .75, now, .15);
+    this.echoSend.gain.setTargetAtTime(Math.min(1, this.echo + (vm.echo || 0)) * .75, now, .15);
+    E.vSpace = vm.space || 0;
+    if (vm.swell) E.gestures.swell = Math.max(E.gestures.swell, vm.swell);
     // orb spotlight on the harmonic ring
     const S = this.spot; const tgt = S.touching || S.hold ? (S.press ?? 1) : 0;
     S.amt += (tgt - S.amt) * (tgt > S.amt ? .08 : .012);
     for (let i = 0; i < H_COUNT; i++) {
       const ang = Math.log2(i + 1) % 1; let d = Math.abs(ang - S.lon); d = Math.min(d, 1 - d);
-      E.pMul[i] = i === 0 ? 1 : 1 + S.amt * 3 * Math.exp(-(d * d) / (2 * .055 * .055));
+      let dv = Math.abs(ang - (S.voiceLon || 0)); dv = Math.min(dv, 1 - dv);
+      E.pMul[i] = i === 0 ? 1 : 1 + 3 * Math.min(1, S.amt * Math.exp(-(d * d) / (2 * .055 * .055)) + (S.voiceAmt || 0) * Math.exp(-(dv * dv) / (2 * .045 * .045)));
     }
     // spin drives filter motion
     if (this.links.spin) { const want = Math.min(1, this.spin * 1.1); if (Math.abs(want - (E.ctl.motion || 0)) > .01 && (this.spin > .02 || this._spun)) { E.ctl.motion = want; this._spun = this.spin > .02; } }
@@ -1894,6 +1922,145 @@ window.TouchFX = TouchFX; window.BREATHS = BREATHS; window.ONESHOTS = ONESHOTS;
 
 </script>
 <script>
+/* Harmonic Field Touch — Voice follower.
+   The mic (via the USB interface) drives the field:
+     loudness -> any of: echo, space, heat, spotlight, filter, swell
+     pitch    -> the orb spotlight follows the overtone nearest your note; "Catch root" retunes the drone to it
+   Feedback-safe by design (the mic also hears the speakers):
+     - loudness is measured above a slowly rising room floor, so steady sound from the speakers fades out
+       of the measurement and the effect settles back to zero instead of building up
+     - every move is capped and smoothed
+     - the optional voice-into-reverb send backs itself off if the mic stays loud without a breath (a howl). */
+const VOICE_DEST = [
+  ['echo', 'Echo'], ['space', 'Space'], ['heat', 'Heat'], ['spot', 'Spotlight'], ['filter', 'Filter opens'], ['swell', 'Swell'],
+];
+class VoiceFollower {
+  constructor(E, fx) {
+    this.E = E; this.fx = fx;
+    this.on = false; this.stream = null; this.src = null; this.ctx = null;
+    this.dest = { echo: true, space: false, heat: false, spot: true, filter: false, swell: false };
+    this.followPitch = true;
+    this.sens = .5; this.smooth = .5; this.send = 0;
+    this.env = 0; this.floor = 0; this.amt = 0; this.peak = 0;
+    this.hz = 0; this.clarity = 0; this.stableHz = 0; this._stableT = 0; this.catchArmed = false;
+    this.backoff = 1; this._loudT = 0; this.cal = 0; this.onCatch = null; this.onError = null;
+    this.base = null; // values the follower adds on top of
+  }
+  async enable() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This browser can’t use a microphone');
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    this.on = true; this.attach();
+    const tr = this.stream.getAudioTracks()[0];
+    if (tr) tr.onended = () => { this.on = false; this.onError && this.onError('The mic disconnected'); };
+    return tr ? tr.label : '';
+  }
+  disable() {
+    this.on = false;
+    try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch {}
+    this.stream = null; this._teardown();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  }
+  _teardown() { try { this.src && this.src.disconnect(); this.sendG && this.sendG.disconnect(); } catch {} this.src = null; }
+  /** (re)build the input graph on the engine's current context. Called after an engine rebuild too. */
+  attach(stream) {
+    if (stream) { this.stream = stream; this.on = true; }
+    const E = this.E, c = E.ctx; if (!c || !this.stream) return;
+    this._teardown(); this.ctx = c;
+    this.src = c.createMediaStreamSource(this.stream);
+    this.hp = c.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 70;
+    this.an = c.createAnalyser(); this.an.fftSize = 2048; this.buf = new Float32Array(2048);
+    this.src.connect(this.hp); this.hp.connect(this.an);
+    // optional: the voice itself into the reverb and long echo (never to the dry mix)
+    this.sendG = c.createGain(); this.sendG.gain.value = 0;
+    this.hp.connect(this.sendG); this.sendG.connect(E.reverbSend);
+    const es = c.createGain(); es.gain.value = .6; this.sendG.connect(es); es.connect(E.echoIn);
+    clearInterval(this._timer); this._last = performance.now();
+    this._timer = setInterval(() => { try { this._tick(); } catch (e) { console.warn('[voice]', e); } }, 40);
+  }
+  _pitch(b, sr) {
+    // autocorrelation with parabolic refinement, 70 Hz .. 1000 Hz
+    const n = b.length; let rms = 0; for (let i = 0; i < n; i++) rms += b[i] * b[i]; rms = Math.sqrt(rms / n);
+    if (rms < .004) return [0, 0];
+    const minL = Math.floor(sr / 1000), maxL = Math.min(n >> 1, Math.floor(sr / 70));
+    let best = -1, bestL = 0, c0 = 0; for (let i = 0; i < n - maxL; i++) c0 += b[i] * b[i];
+    const corr = new Float32Array(maxL + 2);
+    for (let L = minL; L <= maxL + 1; L++) { let s = 0; for (let i = 0; i < n - maxL; i++) s += b[i] * b[i + L]; corr[L] = s / (c0 || 1); }
+    for (let L = minL + 1; L <= maxL; L++) if (corr[L] > best && corr[L] >= corr[L - 1] && corr[L] >= corr[L + 1]) { best = corr[L]; bestL = L; }
+    if (best < .55 || !bestL) return [0, best];
+    // prefer the first strong peak (avoid octave-down errors)
+    for (let L = minL + 1; L < bestL; L++) if (corr[L] > best * .9 && corr[L] >= corr[L - 1] && corr[L] >= corr[L + 1]) { bestL = L; best = corr[L]; break; }
+    const a = corr[bestL - 1], m = corr[bestL], z = corr[bestL + 1], d = (a - z) / (2 * (a - 2 * m + z) || 1);
+    return [sr / (bestL + (isFinite(d) ? d : 0)), best];
+  }
+  _tick() {
+    const E = this.E, fx = this.fx;
+    if (!this.on || !this.an || this.ctx !== E.ctx) { this.amt *= .9; this._apply(); return; }
+    const now = performance.now(), dt = Math.min(.2, (now - this._last) / 1000); this._last = now;
+    this.an.getFloatTimeDomainData(this.buf);
+    let s = 0; for (let i = 0; i < this.buf.length; i++) s += this.buf[i] * this.buf[i];
+    const rms = Math.sqrt(s / this.buf.length), db = 20 * Math.log10(rms + 1e-7);
+    const lvl = Math.max(0, Math.min(1, (db + 66) / 54));        // -66 dB .. -12 dB -> 0..1
+    // envelope: fast up, release set by Smooth
+    const rel = .4 + this.smooth * 2.6, att = .03 + this.smooth * .12;
+    const k = lvl > this.env ? 1 - Math.exp(-dt / att) : 1 - Math.exp(-dt / rel);
+    this.env += (lvl - this.env) * k;
+    // room floor: Learn room sets it from the speakers alone; it drops fast in silence and creeps up only slowly (~30 s),
+    // so held notes keep their effect while steady bleed is still measured out over time
+    if (this._learn) { this._learn.sum += lvl; this._learn.n++; if (now > this._learn.end) { this.cal = Math.min(.9, this._learn.sum / this._learn.n + .04); this.floor = this.cal; const cb = this._learn.cb; this._learn = null; cb && cb(this.cal); } }
+    if (lvl < this.floor) this.floor += (lvl - this.floor) * .15; else this.floor += (this.env - this.floor) * dt / 30;
+    this.floor = Math.max(this.floor, this.cal || 0);
+    const range = .14 + (1 - this.sens) * .4;
+    const want = Math.max(0, Math.min(1, (this.env - this.floor - .02) / range));
+    this.amt += (want * (.35 + .65 * this.backoff) - this.amt) * (1 - Math.exp(-dt / (.05 + this.smooth * .3)));
+    this.peak = Math.max(this.peak * Math.pow(.3, dt), lvl);
+    // howl guard: feedback pins near the top and keeps going. Only that backs things off; phrases and held notes don't.
+    if (this.env > .8 && this.env - this.floor > .2) this._loudT += dt; else this._loudT = Math.max(0, this._loudT - dt * 2);
+    this.backoff = this._loudT > 6 ? Math.max(.15, this.backoff - dt * .8) : Math.min(1, this.backoff + dt * .1);
+    if (this.sendG) this.sendG.gain.setTargetAtTime(this.send * .8 * this.backoff, E.ctx.currentTime, .08);
+    // pitch
+    const [hz, cl] = this._pitch(this.buf, E.ctx.sampleRate);
+    this.clarity = cl;
+    if (hz && this.amt > .05) {
+      this.hz = this.hz ? this.hz * Math.pow(hz / this.hz, .35) : hz;
+      if (this.stableHz && Math.abs(1200 * Math.log2(hz / this.stableHz)) < 35) { this._stableT += dt; this.stableHz = this.stableHz * .9 + hz * .1; } else { this.stableHz = hz; this._stableT = 0; }
+      if (this.catchArmed && this._stableT > .9) { this.catchArmed = false; this.catchRoot(this.stableHz); }
+    } else { this._stableT = 0; }
+    this._apply();
+  }
+  learnRoom(cb, seconds = 4) { this._learn = { sum: 0, n: 0, end: performance.now() + seconds * 1000, cb }; }
+  catchRoot(hz) {
+    // fold the sung note into the octave closest to the current root, so the drone keeps its register
+    const E = this.E; if (!(hz > 20 && hz < 5000)) return; let r = hz; const cur = E.targetRoot || 55;
+    while (r > cur * Math.SQRT2) r /= 2; while (r < cur / Math.SQRT2) r *= 2;
+    r = Math.max(27.5, Math.min(220, r));
+    E.setRoot(r); this.onCatch && this.onCatch(hz, r);
+  }
+  /** add the follower's moves on top of the player's own settings, capped */
+  _apply() {
+    const E = this.E, fx = this.fx, a = this.on ? this.amt : 0, D = this.dest;
+    fx.voiceMod = {
+      echo: D.echo ? a * .7 : 0, heat: D.heat ? a * .5 : 0, space: D.space ? a * .6 : 0,
+      filter: D.filter ? a * 1800 : 0, swell: D.swell ? a : 0,
+    };
+    if (this.on && D.spot && this.followPitch && this.hz && this.amt > .08) {
+      const h = this.hz / E.root;                       // where the voice sits on the harmonic ring
+      fx.spot.voiceLon = ((Math.log2(h) % 1) + 1) % 1; fx.spot.voiceAmt = Math.min(1, a * 1.4);
+    } else if (fx.spot) { fx.spot.voiceAmt = (fx.spot.voiceAmt || 0) * .92; }
+  }
+  nearestOvertone() {
+    if (!this.hz) return null;
+    const R = this.E.root; let f = this.hz; while (f > R * 16 * 1.03) f /= 2; while (f < R * .97) f *= 2;
+    let best = 1, bd = 1e9;
+    for (let h = 1; h <= H_COUNT; h++) { const d = Math.abs(1200 * Math.log2(f / (R * h))); if (d < bd) { bd = d; best = h; } }
+    return { h: best, cents: Math.round(bd) };
+  }
+
+}
+window.VoiceFollower = VoiceFollower; window.VOICE_DEST = VOICE_DEST;
+
+</script>
+<script>
 /* Harmonic Field Touch — touch-first performance surface for iPad.
    Orb (spin = filter motion, front meridian = harmonic spotlight, latitude = brightness),
    16 colour pads (8 scenes + 8 layers), 6 one-shots, Space and Heat/Echo XY fields, breath, timed fade,
@@ -1906,7 +2073,8 @@ window.TouchFX = TouchFX; window.BREATHS = BREATHS; window.ONESHOTS = ONESHOTS;
   const rack = new LayerRack(E);
   const sleep = new SleepTimer(E, rack);
   const fx = new TouchFX(E);
-  E.onStarted = () => { rack.init(); fx.init(); };
+  const voice = new VoiceFollower(E, fx);
+  E.onStarted = () => { rack.init(); fx.init(); if (voice.on) voice.attach(); };
   E.morphSeconds = 20;
   const bc = window.BroadcastChannel ? new BroadcastChannel('harmonic-field') : null;
   let projLast = 0; const projLive = () => performance.now() - projLast < 3000;
@@ -1914,7 +2082,7 @@ window.TouchFX = TouchFX; window.BREATHS = BREATHS; window.ONESHOTS = ONESHOTS;
   E.onBell = ev => { V.strike(ev); if (bc && projLive()) bc.postMessage({ t: 's', ev }); };
   rack.onEvent = ev => { if (ev.type === 'heart') { V.ripples[V.ri] = [0, 0, V.now(), .45]; V.ri = (V.ri + 1) % V.ripples.length; if (bc && projLive()) bc.postMessage({ t: 'c', v: .45 }); } };
   rack.onChange = () => renderPads();
-  window.__hf = { engine: E, visual: V, rack, sleep, fx };
+  window.__hf = { engine: E, visual: V, rack, sleep, fx, voice };
   const $ = id => document.getElementById(id);
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const rgb = a => `rgb(${a.map(x => Math.round(x * 255)).join(',')})`;
@@ -2171,6 +2339,48 @@ window.TouchFX = TouchFX; window.BREATHS = BREATHS; window.ONESHOTS = ONESHOTS;
     $('orb-rd').textContent = `${S > .1 ? 'spotlight · overtone ' + (near ? near.h : '') : 'touch to spotlight'} · bright ${Math.round((O.lat + 1.05) / 2.1 * 100)} · spin ${Math.round(spin * 100)}`;
   }
 
+
+  /* ================= Voice ================= */
+  const vd = $('vdest');
+  VOICE_DEST.forEach(([k, n]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.dataset.vd = k;
+    b.onclick = () => { voice.dest[k] = !voice.dest[k]; renderVoice(); };
+    vd.appendChild(b);
+  });
+  ribbon($('voice-ribs'), { label: 'Sensitivity', hue: 165, get: () => voice.sens, set: v => voice.sens = v, fmt: pct });
+  ribbon($('voice-ribs'), { label: 'Smooth', hue: 180, get: () => voice.smooth, set: v => voice.smooth = v, fmt: v => v < .3 ? 'quick' : v < .7 ? 'flowing' : 'slow' });
+  ribbon($('voice-ribs'), { label: 'Voice into reverb', hue: 200, get: () => voice.send, set: v => voice.send = v, fmt: v => v < .01 ? 'off' : pct(v) });
+  $('vfollow').onclick = () => { voice.followPitch = !voice.followPitch; renderVoice(); };
+  $('mic-on').onclick = async () => {
+    if (!E.ctx) return;
+    if (voice.on) { voice.disable(); toast('Mic off'); renderVoice(); return; }
+    try { const name = await voice.enable(); $('mic-name').textContent = name ? name.slice(0, 28) : 'mic on'; toast('Listening. Speaker sound gets measured out automatically'); }
+    catch (e) { toast(e.name === 'NotAllowedError' ? 'Mic access was declined. Allow it in Safari’s website settings' : 'Mic could not start: ' + e.message); }
+    renderVoice();
+  };
+  voice.onError = msg => { toast(msg); renderVoice(); };
+  $('learn-room').onclick = () => { if (!voice.on) { toast('Turn the mic on first'); return; } $('learn-room').textContent = 'Listening… stay quiet'; $('learn-room').setAttribute('aria-pressed', true);
+    voice.learnRoom(cal => { $('learn-room').textContent = 'Learn room'; $('learn-room').setAttribute('aria-pressed', false); toast(`Room learned (${Math.round(cal * 100)}%). Only sound above it moves things`); }); };
+  $('catch').onclick = () => { if (!voice.on) { toast('Turn the mic on first'); return; } voice.catchArmed = !voice.catchArmed; renderVoice(); if (voice.catchArmed) toast('Sing or play a steady note for a second'); };
+  voice.onCatch = (hz, r) => { renderVoice(); toast(`Root caught: ${hz.toFixed(1)} Hz → drone on ${r.toFixed(1)} Hz`); $('rd-root').textContent = r.toFixed(1) + ' Hz'; };
+  function renderVoice() {
+    $('mic-on').setAttribute('aria-pressed', voice.on); $('mic-on').textContent = voice.on ? 'Mic on' : 'Mic off';
+    if (!voice.on) $('mic-name').textContent = '';
+    $('vled').classList.toggle('on', voice.on);
+    document.querySelectorAll('[data-vd]').forEach(b => b.setAttribute('aria-pressed', !!voice.dest[b.dataset.vd]));
+    $('vfollow').setAttribute('aria-pressed', voice.followPitch);
+    $('catch').setAttribute('aria-pressed', voice.catchArmed);
+  }
+  renderVoice();
+  function drawVoice() {
+    if (!voice.on) return;
+    $('vm-lvl').style.width = (voice.env * 100).toFixed(1) + '%';
+    $('vm-floor').style.left = (voice.floor * 100).toFixed(1) + '%';
+    $('vm-amt').style.width = (voice.amt * 100).toFixed(1) + '%';
+    const n = voice.nearestOvertone();
+    $('vpitch').textContent = voice.hz && voice.amt > .05 ? `♪ ${voice.hz.toFixed(1)} Hz · near overtone ${n.h}${n.cents > 8 ? ' (' + n.cents + '¢ off)' : ''}` : 'listening…';
+  }
+
   /* ================= Screen window + thumbnail ================= */
   $('screen-btn').onclick = () => { const w = window.open(location.pathname + '?view=projector', 'hf-screen'); if (!w) toast('Allow pop-ups to open the Screen window'); else toast('Screen opened. Move it to the projector display'); };
 
@@ -2213,7 +2423,7 @@ window.TouchFX = TouchFX; window.BREATHS = BREATHS; window.ONESHOTS = ONESHOTS;
     const now = performance.now(), dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
     if (E.ctx) {
       V.frame();
-      drawOrb(dt);
+      drawOrb(dt); drawVoice();
       const pv = E.pulseValue(), pd = E.pulseOn ? E.ctl.pulseDepth : 0;
       root.setProperty('--breath', (fx.breathOn ? fx.b * fx.breathDepth : 0).toFixed(3));
       root.setProperty('--pulse', ((pv + 1) / 2 * pd).toFixed(3));
