@@ -563,7 +563,7 @@ window.addEventListener('error',function(e){var n=document.getElementById('hf-er
     <h1>Harmonic Field</h1>
     <p>One low note and its natural overtones, slowly breathing. Choose a mood, close your eyes, and let the sound hold you for a while.</p>
     <button id="begin" class="btn-primary">Begin</button>
-    <noscript><div class="hf-note"><p>Harmonic Field needs JavaScript and Web Audio. Open it in Safari, Chrome or Edge.</p><p><strong>About this drone.</strong> Harmonic Field is a free drone instrument that plays in your browser. It is built from one low root note and the harmonic series above it, so every tone you hear is a whole-number multiple of that one root. Pick one of eight moods, from Grounding and Ocean Breath to Deep Rest and Moonrise, and the sound slowly drifts into it. Journey moves through the moods on its own, and the sleep timer fades everything out when you are ready to rest. Use headphones or a good speaker so you can feel the low end. Harmonic Field is made by Ananda, a sound healer in Colorado. You can find his sessions at <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda Vibration</a>.</p></div></noscript>
+    <noscript><div class="hf-note"><p>Harmonic Field needs JavaScript and Web Audio. Open it in Safari, Chrome or Edge.</p><p><strong>About this drone.</strong> Harmonic Field is a free drone instrument that plays in your browser: one low root and the harmonic series of that root, with eight moods, a Journey mode and a sleep timer. Bowls, rain and other layers add colour on top of the drone. Made by Ananda, a sound healer in Colorado: <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda Vibration</a>.</p></div></noscript>
     <p id="hf-err" class="hf-note" hidden></p>
     <p class="gate-hint">Best with headphones or a good speaker. Turn your volume up.<br><a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Made by Ananda</a> · <a href="/sky/">Sky drone</a><br><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a></p>
   </div>
@@ -586,7 +586,7 @@ window.addEventListener('error',function(e){var n=document.getElementById('hf-er
 
 <script>
 /* Harmonic Field — generative audio engine
-   Drone built from the natural harmonic series of a single root (just intonation),
+   Drone built from the harmonic series of a single root (whole-number multiples),
    plus a filtered air bed and generative struck/rubbed voices chosen from the same series. */
 
 const H_COUNT = 16;

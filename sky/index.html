@@ -129,7 +129,7 @@
 
   // ---- mapping weather -> sound ----
   function params(){
-    const base=108; // A=432 family, down two octaves
+    const base=108; // base root in Hz
     const cents=lerp(-40,40,norm(wx.p,795,830));            // pressure bends root
     const dusk=lerp(-120,0,wx.day);                          // evening lowers ~1 semitone
     const root=base*Math.pow(2,(cents+dusk)/1200);

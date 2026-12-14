@@ -12,7 +12,7 @@ Harmonic Field is a drone instrument made by Ananda. Open a page, press Begin, a
 
 ## How it is tuned
 
-Every tone comes from one low root and its first 16 natural overtones. Each overtone is a whole-number multiple of that same root, so everything you hear belongs to the harmonic series of the root.
+The drone is built from one low root and its first 16 harmonics, each a whole-number multiple of that root: the harmonic series of the root. Singing bowls, rain and other layers add colour on top of the drone.
 
 ## About
 
