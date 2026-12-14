@@ -1,0 +1,20 @@
+# Harmonic Field
+
+> A free generative drone that plays in the browser. One low root note and its natural overtones, slowly breathing, with a visual field that moves with the sound.
+
+Harmonic Field is a drone instrument made by Ananda. Open a page, press Begin, and the sound starts in your browser: no app, no account, no tracking. Pick a mood and let it play, or leave it on Journey and it drifts from one mood to the next. It sounds best on headphones or a speaker with real low end.
+
+## Pages
+
+- [Harmonic Field](https://harmonicfield.org/): the simple drone. Eight moods, Journey, a sleep timer, volume and tone.
+- [Sky Drone](https://harmonicfield.org/sky/): the drone played by the live weather over Carbondale, Colorado. Pressure, wind, clouds and evening shape the sound.
+- [Harmonic Field Touch](https://harmonicfield.org/touch/): the touch-first version, made for iPad. Spin the orb, play the colour pads, breathe with the room.
+
+## How it is tuned
+
+Every tone comes from one low root and its first 16 natural overtones. Each overtone is a whole-number multiple of that same root, so everything you hear belongs to the harmonic series of the root.
+
+## About
+
+Made by Ananda, a sound healer in Colorado: https://www.anandavibration.com/
+Book a sound healing session: https://www.anandavibration.com/book
