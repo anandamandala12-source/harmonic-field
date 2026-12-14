@@ -5,6 +5,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sky Drone — Carbondale</title>
 <meta name="description" content="A Harmonic Field drone played by the live sky over Carbondale, Colorado.">
+<link rel="canonical" href="https://harmonicfield.org/sky/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Harmonic Field">
+<meta property="og:title" content="Sky Drone · Harmonic Field">
+<meta property="og:description" content="A Harmonic Field drone played by the live sky over Carbondale, Colorado.">
+<meta property="og:url" content="https://harmonicfield.org/sky/">
+<meta property="og:image" content="https://harmonicfield.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Harmonic Field start screen: an amber ring, the title and a Begin button on a dark field">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Sky Drone",
+  "url": "https://harmonicfield.org/sky/",
+  "description": "A Harmonic Field drone played by the live sky over Carbondale, Colorado.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web browser",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Ananda",
+    "url": "https://www.anandavibration.com/"
+  },
+  "inLanguage": "en"
+}
+</script>
 <style>
   :root{--ink:#eef2f5;--dim:#9fb0bd;--panel:rgba(10,16,24,.62);--line:rgba(255,255,255,.12);--accent:#f2c879}
   *{box-sizing:border-box}
@@ -53,7 +87,7 @@
     <div class="row"><button id="live" class="ghost">Back to live sky</button></div>
   </details>
   <div class="status" id="status"></div>
-  <p class="src">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast API (CC BY 4.0), 39.40°N 107.21°W, refreshed every 15 min. Part of <a href="../">Harmonic Field</a>. Made in the Idea Lab by Perplexity, for Ananda.</p>
+  <p class="src">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast API (CC BY 4.0), 39.40°N 107.21°W, refreshed every 15 min. Part of <a href="../">Harmonic Field</a>. Made by <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda</a>.</p>
 </section>
 <script>
 (() => {
@@ -119,6 +153,7 @@
     return b;
   }
   function start(){
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state==='suspended') ctx.resume();
     if(nodes) return;

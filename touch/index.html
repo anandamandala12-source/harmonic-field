@@ -7,6 +7,40 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Harmonic Field · Touch</title>
 <meta name="description" content="Touch-first harmonic drone instrument: spin the orb, play colour pads, breathe with the room.">
+<link rel="canonical" href="https://harmonicfield.org/touch/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Harmonic Field">
+<meta property="og:title" content="Harmonic Field · Touch">
+<meta property="og:description" content="Touch-first harmonic drone instrument: spin the orb, play colour pads, breathe with the room.">
+<meta property="og:url" content="https://harmonicfield.org/touch/">
+<meta property="og:image" content="https://harmonicfield.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Harmonic Field start screen: an amber ring, the title and a Begin button on a dark field">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Harmonic Field Touch",
+  "url": "https://harmonicfield.org/touch/",
+  "description": "Touch-first harmonic drone instrument: spin the orb, play colour pads, breathe with the room.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web browser",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Ananda",
+    "url": "https://www.anandavibration.com/"
+  },
+  "inLanguage": "en"
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e8a85c' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='3.5' fill='none' stroke='%23e8a85c' stroke-width='1.5'/%3E%3C/svg%3E">
 <style>
 @font-face {
@@ -47,6 +81,7 @@ body::before { content: ''; position: fixed; inset: -20%; pointer-events: none; 
 .gate p { color: var(--muted); line-height: 1.55; font-size: 15px; }
 .btn-primary { margin: 26px 0 16px; padding: 15px 48px; border-radius: 999px; background: var(--accent); color: #1a1208; font-weight: 700; font-size: 16px; }
 .gate-hint { font-size: 12px !important; color: var(--faint) !important; }
+.gate-hint a { color: inherit; text-underline-offset: 2px; }
 
 /* layout */
 .app { position: relative; z-index: 1; height: 100dvh; display: grid; grid-template-rows: auto 1fr; padding: 10px 14px 12px; gap: 10px; }
@@ -338,6 +373,7 @@ body.proj-view .proj-wait { pointer-events: auto; }
     <p>Spin the orb, play the pads, breathe with the room.</p>
     <button id="begin" class="btn-primary">Begin</button>
     <p class="gate-hint" id="gate-msg">Made for iPad. A keyboard works too: 1–8 scenes, A–H one-shots, Z–, layers, 0 fade.</p>
+    <p class="gate-hint"><a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Made by Ananda</a></p>
   </div>
 </section>
 
