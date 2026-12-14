@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://harmonicfield.org/sitemap.xml
