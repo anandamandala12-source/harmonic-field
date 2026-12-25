@@ -16,6 +16,9 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Harmonic Field start screen: an amber ring, the title and a Begin button on a dark field">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07070d">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,7 +70,7 @@
   --line-2: rgba(255, 244, 228, .16);
   --text: #efe8dc;
   --muted: #9a9387;
-  --faint: #6b665e;
+  --faint: #9a9387;
   --accent: #e8a85c;
   --accent-soft: rgba(232, 168, 92, .16);
   --font-display: 'Zodiak', 'Iowan Old Style', serif;
@@ -82,16 +85,28 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
 
 /* Gate */
-.gate { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(7,7,13,.35), rgba(7,7,13,.85)); z-index: 5; transition: opacity 1.4s ease; }
+.gate { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; background: radial-gradient(ellipse at center, rgba(7,7,13,.35), rgba(7,7,13,.85)); z-index: 5; transition: opacity 1.4s ease; }
 .gate.gone { opacity: 0; pointer-events: none; }
-.gate-inner { text-align: center; max-width: 420px; padding: 32px; }
+.gate-inner { text-align: center; max-width: 420px; padding: 32px; margin: auto; }
 .mark { width: 28px; height: 28px; color: var(--accent); flex: none; }
 .mark-lg { width: 64px; height: 64px; margin-bottom: 20px; }
 .gate h1 { font-family: var(--font-display); font-weight: 400; font-size: 44px; letter-spacing: -.01em; line-height: 1.05; margin-bottom: 14px; }
 .gate p { color: var(--muted); line-height: 1.55; font-size: 15px; }
-.btn-primary { margin: 28px 0 18px; padding: 13px 40px; border-radius: 999px; background: var(--accent); color: #1a1208; font-weight: 700; letter-spacing: .02em; transition: transform .2s, box-shadow .3s; box-shadow: 0 0 0 0 rgba(232,168,92,.5); }
+.btn-primary { margin: 28px 0 18px; min-height: 44px; padding: 13px 40px; border-radius: 999px; background: var(--accent); color: #1a1208; font-weight: 700; letter-spacing: .02em; transition: transform .2s, box-shadow .3s; box-shadow: 0 0 0 0 rgba(232,168,92,.5); }
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 40px 4px rgba(232,168,92,.25); }
 .gate-hint { font-size: 12px !important; color: #968f84 !important; }
+/* Quiet links: small words, 44px to press */
+.links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 12px; color: #968f84; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: inherit; text-underline-offset: 2px; }
+.links a:hover { color: var(--text); }
+.links .brk { flex-basis: 100%; height: 0; overflow: hidden; }
+@media (max-height: 460px) {
+  .gate-inner { max-width: 560px; padding: 12px 24px; }
+  .mark-lg { width: 40px; height: 40px; margin-bottom: 8px; }
+  .gate h1 { font-size: 34px; margin-bottom: 8px; }
+  .btn-primary { margin: 14px 0 10px; }
+  .links .brk { flex-basis: auto; height: auto; }
+}
 
 /* Panel */
 .panel { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 340px; z-index: 4; display: flex; flex-direction: column; gap: 0;
@@ -323,6 +338,12 @@ body.shifted .gpad.noshift { opacity: .35; }
 .lrow .tog.l-loop[aria-pressed=true] .led { background: var(--loop-c); box-shadow: 0 0 8px var(--loop-c); }
 .show-btn { opacity: 0; pointer-events: none; }
 .show-btn.peek { opacity: 1 !important; pointer-events: auto; border-color: var(--line-2) !important; color: var(--text) !important; background: rgba(14,14,24,.8); padding: 12px 18px; font-size: 14px; }
+.sleep-ov { transition: background-color 3s; }
+.sleep-ov > * { transition: opacity 3s; }
+.sleep-ov.dark { background: #000; }
+.sleep-ov > div { padding: 0 24px; }
+.sleep-ov.dark > * { opacity: 0; pointer-events: none; }
+.sleep-ov .links { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); }
 .sleep-ov, .proj-wait { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; text-align: center; background: rgba(7,7,13,.72); cursor: pointer; }
 .proj-wait { background: transparent; pointer-events: none; }
 body.proj-view .proj-wait { pointer-events: auto; }
@@ -337,7 +358,8 @@ body.proj-view .gate, body.proj-view .panel, body.proj-view .show-btn, body.proj
 <style>
 /* Harmonic Field — simple / installation dock */
 .dock { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;
-  width: min(980px, calc(100vw - 24px)); padding: 14px; border-radius: 20px; background: var(--glass);
+  width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+  padding: 14px 14px 4px; border-radius: 20px; background: var(--glass);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--line); transition: opacity .9s, transform .9s; }
 body.idle .dock { opacity: 0; transform: translate(-50%, 16px); pointer-events: none; }
 body.idle { cursor: none; }
@@ -345,7 +367,7 @@ body.idle { cursor: none; }
 .sutil { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .sbtn.util { min-height: 52px; padding-top: 8px; padding-bottom: 8px; padding-left: 28px; }
 .sbtn { position: relative; min-height: 86px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.02);
-  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 10px; text-align: left;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 32px 10px 10px; text-align: left;
   transition: border-color .25s, background .25s, transform .08s; touch-action: manipulation; }
 .sbtn:active { transform: scale(.97); }
 .sbtn .sw { position: absolute; top: 10px; left: 10px; width: 16px; height: 16px; border-radius: 50%; }
@@ -358,14 +380,15 @@ body.idle { cursor: none; }
 .sbtn.hit { animation: shit .5s ease-out; }
 @keyframes shit { from { box-shadow: 0 0 0 0 rgba(232,168,92,.55); } to { box-shadow: 0 0 0 12px rgba(232,168,92,0); } }
 .sknobs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
-.sknob { display: grid; grid-template-columns: 64px 1fr 72px; align-items: center; gap: 10px; }
+.sknob { display: grid; grid-template-columns: 84px 1fr 72px; align-items: center; gap: 10px; }
 .sknob .val { text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .sknob input[type=range] { width: 100%; }
 .dock-hint { margin-top: 10px; font-size: 11.5px; color: var(--faint); text-align: center; }
 @media (hover: none) and (pointer: coarse) { #learn { display: none; } }
-.learn-btn { margin-left: 8px; font: inherit; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.learn-btn { margin-left: 8px; font: inherit; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .learn-ov { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(7,7,13,.8); }
-.learn-card { max-width: 420px; padding: 28px 30px; border: 1px solid var(--line); border-radius: 16px; background: rgba(14,14,24,.95); text-align: center; }
+.learn-card:focus { outline: none; }
+.learn-card { max-width: min(420px, calc(100vw - 24px)); padding: 28px 30px; border: 1px solid var(--line); border-radius: 16px; background: rgba(14,14,24,.95); text-align: center; }
 .lo-step { font-size: 12px; color: var(--faint); letter-spacing: .08em; text-transform: uppercase; }
 .lo-t { margin: 10px 0 8px; font-size: 22px; }
 .lo-s { font-size: 13px; color: var(--faint); }
@@ -382,7 +405,33 @@ body.idle { cursor: none; }
   .sbtn.util .sk { display: none; }
   .sbtn .sn { font-size: 13px; }
   .sknobs { grid-template-columns: 1fr; gap: 10px; }
-  .sknob { grid-template-columns: 58px 1fr 64px; }
+  .sknob { grid-template-columns: 78px 1fr 64px; }
+}
+@media (pointer: coarse) {
+  .sknobs { gap: 0 18px; margin-top: 6px; }
+  .sknob input[type=range] { height: 44px; }
+  .sknob input[type=range]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -11px; }
+  .sknob input[type=range]::-moz-range-thumb { width: 24px; height: 24px; }
+  .dock-hint { margin-top: 4px; }
+}
+/* A very narrow phone: two moods side by side, so no name is cut off */
+@media (max-width: 359px) {
+  .sbtns { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sbtn:not(.util) { min-height: 46px; padding: 5px 20px 5px 32px; justify-content: center; }
+  .sbtn .sw { top: 50%; transform: translateY(-50%); }
+  .dock .links span:last-of-type { flex-basis: 100%; height: 0; overflow: hidden; }
+}
+/* A phone held sideways: one short row for each part, so the whole dock fits */
+@media (max-height: 460px) {
+  .sbtns { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .sutil { gap: 6px; margin-top: 6px; }
+  .sbtn, .sbtn.util { min-height: 46px; padding: 5px 24px 5px 34px; justify-content: center; }
+  .sbtn .sw, .sbtn .pled { top: 50%; transform: translateY(-50%); }
+  .sbtn .ss { margin-top: 1px; }
+  .sknobs { grid-template-columns: repeat(3, 1fr); gap: 0 18px; margin-top: 8px; }
+  .sknob { grid-template-columns: 1fr auto; gap: 0; }
+  .sknob input[type=range] { grid-row: 2; grid-column: 1 / -1; }
+  .dock-hint { margin-top: 0; }
 }
 
 </style>
@@ -395,7 +444,7 @@ body.idle { cursor: none; }
       - audio clock stalled (output device dropped, Bluetooth, sleep) -> rebuild the engine
       - broken signal (NaN / Infinity, or the output chain went dead while the drone is playing) -> rebuild
       Rebuilds keep every setting and fade back in. Max one rebuild per 8 s.
-   3. Keeps the screen awake (Wake Lock) so the device doesn't sleep mid-session.
+   3. Keeps the screen awake (Wake Lock) while sound is meant to play, and lets it go on Pause and when the sleep timer ends.
    4. Recovers the WebGL visuals if the GPU context is lost.
    Intentional silence (Pause, Sleep timer, volume at 0) is never "fixed". */
 (() => {
@@ -455,7 +504,7 @@ body.idle { cursor: none; }
   /* ---------- 2. audio watchdog ---------- */
   const eng = () => window.__hf && window.__hf.engine;
   const isSleeping = () => { const s = window.__hf && window.__hf.sleep; return !!(s && s.slept); };
-  const expectSound = E => !isSleeping() && (E.volume ?? 1) * (E.sleepMul ?? 1) > .01;
+  const expectSound = E => !isSleeping() && !E.userPaused && (E.volume ?? 1) * (E.sleepMul ?? 1) > .01;
   let probeCtx = null, probe = null, buf = null, lastCT = -1, lastWall = 0, stallFor = 0, deadFor = 0, lastRebuild = 0, rebuilding = false;
   const recentRebuilds = [];
 
@@ -496,7 +545,7 @@ body.idle { cursor: none; }
     if (c.state === 'closed') return;
     // unexpected pause / iOS interruption
     if (c.state !== 'running') {
-      const intentional = isSleeping() || (E.master && E.master.gain.value < .01);
+      const intentional = isSleeping() || E.userPaused || (E.master && E.master.gain.value < .01);
       if (!intentional) {
         try { await c.resume(); } catch {}
         if (c.state === 'running') { S.resumed++; note('Sound resumed'); needTap(false); }
@@ -523,14 +572,22 @@ body.idle { cursor: none; }
     } else deadFor = 0;
   }, 1000);
 
-  /* ---------- 3. keep the screen awake ---------- */
-  let lock = null;
-  async function wake() {
-    if (!('wakeLock' in navigator) || document.hidden || lock) return;
-    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
+  /* ---------- 3. keep the screen awake, only while sound is meant to play ---------- */
+  let lock = null, asking = false;
+  const playing = () => { const E = eng(); return !!(E && E.ctx && !E.userPaused && !isSleeping()); };
+  /** Asks for the wake lock or lets it go, to match what is playing. Call it after start, Pause, sleep and wake. */
+  async function syncLock() {
+    if (!('wakeLock' in navigator)) return;
+    if (playing() && !document.hidden && !lock && !asking) {
+      asking = true;
+      try { const l = lock = await navigator.wakeLock.request('screen'); l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch {}
+      asking = false;
+    }
+    if (lock && !playing()) { const l = lock; lock = null; try { await l.release(); } catch {} }
   }
-  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, wake, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  window.__guard.syncLock = syncLock;
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, syncLock, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', syncLock);
 
   /* ---------- 4. WebGL context loss ---------- */
   document.addEventListener('DOMContentLoaded', () => {
@@ -565,7 +622,10 @@ window.addEventListener('error',function(e){var n=document.getElementById('hf-er
     <button id="begin" class="btn-primary">Begin</button>
     <noscript><div class="hf-note"><p>Harmonic Field needs JavaScript and Web Audio. Open it in Safari, Chrome or Edge.</p><p><strong>About this drone.</strong> Harmonic Field is a free drone instrument that plays in your browser: one low root and the harmonic series of that root, with eight moods, a Journey mode and a sleep timer. Bowls, rain and other layers add colour on top of the drone. Made by Ananda, a sound healer in Colorado: <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda Vibration</a>.</p></div></noscript>
     <p id="hf-err" class="hf-note" hidden></p>
-    <p class="gate-hint">Best with headphones or a good speaker. Turn your volume up.<br><a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Made by Ananda</a> · <a href="/sky/">Sky drone</a><br><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a></p>
+    <p class="gate-hint">Best with headphones or a good speaker. Turn your volume up.</p>
+    <nav class="links" aria-label="Other pages">
+      <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Made by Ananda</a><span aria-hidden="true">·</span><a href="/sky/">Sky drone</a><span aria-hidden="true">·</span><a href="/touch/">Touch</a><span class="brk" aria-hidden="true">·</span><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a>
+    </nav>
   </div>
 </section>
 
@@ -578,11 +638,14 @@ window.addEventListener('error',function(e){var n=document.getElementById('hf-er
     <label class="sknob"><span class="label">Tone</span><input id="tone" type="range" min="0" max="100" value="50" aria-label="Tone, darker to brighter"><span class="val" id="tone-v">balanced</span></label>
   </div>
   <div class="dock-hint">Controls fade away after a few seconds. Tap to bring them back. <button id="learn" class="learn-btn">Set up keyboard</button></div>
+  <nav class="links" aria-label="Other pages">
+    <a href="/sky/">Sky drone</a><span aria-hidden="true">·</span><a href="/touch/">Touch</a><span aria-hidden="true">·</span><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a>
+  </nav>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<div id="learn-ov" class="learn-ov" hidden><div class="learn-card"><div class="lo-step" id="lo-step"></div><div class="lo-t" id="lo-t"></div><div class="lo-s">Press the key, or turn the knob one click. Skip anything you don't use.</div><div class="lo-btns"><button id="lo-skip">Skip</button><button id="lo-cancel">Cancel</button><button id="lo-reset">Reset to defaults</button></div></div></div>
-<div id="sleep-ov" class="sleep-ov" hidden><div><div class="so-t">Goodnight</div><div class="so-s">The sleep timer has finished. Tap to wake the sound.</div></div></div>
+<div id="learn-ov" class="learn-ov" hidden><div class="learn-card" id="learn-card" role="dialog" aria-modal="true" aria-label="Set up keyboard" aria-describedby="lo-s" tabindex="-1"><div aria-live="polite"><div class="lo-step" id="lo-step"></div><div class="lo-t" id="lo-t"></div></div><div class="lo-s" id="lo-s">Press the key, or turn the knob one click. Skip anything you don't use.</div><div class="lo-btns"><button id="lo-skip">Skip</button><button id="lo-cancel">Cancel</button><button id="lo-reset">Reset to defaults</button></div></div></div>
+<div id="sleep-ov" class="sleep-ov" hidden><div><div class="so-t">Goodnight</div><div class="so-s">The sleep timer has finished. Tap to wake the sound.</div></div><nav class="links" id="sleep-links" aria-label="Book"><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a></nav></div>
 
 <script>
 /* Harmonic Field — generative audio engine
@@ -665,6 +728,7 @@ class HarmonicEngine {
     this.onBell = null;
     this.volume = .8;
     this.sleepMul = 1;           // sleep timer fades this toward 0
+    this.userPaused = false;     // Pause is on: nothing may bring the sound back but the listener
     this.time = 0;
 
     // Pulse (brainwave) + sculpt filter state
@@ -828,16 +892,19 @@ class HarmonicEngine {
     this.duckG.connect(this.droneWet); this.droneWet.connect(this.reverbSend);
 
     /* Entrainment tone: binaural pair (hard L/R) or isochronic gated tone, pitched on a harmonic of the root.
-       Goes straight to the compressor so the sculpt filter never swallows it. */
+       Goes straight to the compressor so the sculpt filter never swallows it. That is past the master gain,
+       so toneOut follows master (see _out): 1 at the default volume, 0 when the drone is silent. */
     this.beatBus = c.createGain(); this.beatBus.gain.value = 0;
-    this.beatBus.connect(this.comp);
+    this.toneOut = c.createGain(); this.toneOut.gain.value = this.volume * this.sleepMul / .8;
+    this.beatBus.connect(this.toneOut); this.toneOut.connect(this.comp);
     const bSend = c.createGain(); bSend.gain.value = .12; this.beatBus.connect(bSend); bSend.connect(this.reverbSend);
     this.binL = c.createOscillator(); this.binR = c.createOscillator();
     const bMerge = c.createChannelMerger(2);
     this.binL.connect(bMerge, 0, 0); this.binR.connect(bMerge, 0, 1);
+    { const fc = this.carrierHz(), hz = this.pulseHz(); this.binL.frequency.value = fc - hz / 2; this.binR.frequency.value = fc + hz / 2; } // start on pitch, not on the browser's 440 Hz
     this.binG = c.createGain(); this.binG.gain.value = 0; bMerge.connect(this.binG); this.binG.connect(this.beatBus);
     this.binL.start(); this.binR.start();
-    this.isoO = c.createOscillator();
+    this.isoO = c.createOscillator(); this.isoO.frequency.value = this.carrierHz();
     this.isoVCA = c.createGain(); this.isoVCA.gain.value = .5;
     // isochronic tone gets its own clear on/off gate at the pulse rate, softened just enough not to click
     this.isoShape = c.createWaveShaper(); this.isoShape.curve = this._shapeCurve(7); this.pLfo.connect(this.isoShape);
@@ -939,7 +1006,12 @@ class HarmonicEngine {
     const amt = clamp((this.sidechain ?? .35) * vel); if (!this.duckG || amt < .005) return;
     const g = this.duckG.gain; g.setTargetAtTime(1 - amt, t, .012); g.setTargetAtTime(1, t + .07, .28);
   }
-  setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v * this.sleepMul, this.ctx.currentTime, .2); }
+  setVolume(v) { this.volume = v; if (this.ctx && !this.userPaused) this._out(v * this.sleepMul, .2); }
+  /** Volume, Pause and the sleep fade all go through here, so the pulse tone always follows the drone. */
+  _out(v, tc) {
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(v, t, tc); this.toneOut.gain.setTargetAtTime(v / .8, t, tc);
+  }
   setRoot(hz) { this.targetRoot = clamp(hz, 20, 400); this._glideRoot(); }
   shiftRoot(ratio) {
     let r = this.targetRoot * ratio;
@@ -1074,9 +1146,9 @@ class HarmonicEngine {
     this.noiseFilter.frequency.setTargetAtTime(250 + tide * 900 + e.warmth * 1400, now, .4);
     this.noiseLP.frequency.setTargetAtTime(800 + e.warmth * 6000, now, .4);
 
-    // generative strikes
+    // generative strikes (none while the audio clock stands still, or they would all sound at once on the way back)
     const rate = Math.pow(e.density, 1.6) * 1.3;
-    if (Math.random() < rate * dt) this._bell(this._pickHarmonic(e), .6 + Math.random() * .3);
+    if (c.state === 'running' && Math.random() < rate * dt) this._bell(this._pickHarmonic(e), .6 + Math.random() * .3);
 
     this._tickPulse(now);
     this._tickFilter(now);
@@ -1308,6 +1380,7 @@ class FieldVisual {
     this.gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
     this.ripples = new Array(10).fill(0).map(() => [0, 0, -100, 0]);
     this.ri = 0;
+    this.calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }; // no brightness pulse, slower drift
     this.bands = { low: 0, mid: 0, high: 0, level: 0 };
     this.fft = new Uint8Array(512);
     this.t0 = performance.now(); this.shift = 0; this.targetShift = 0; this.shiftY = 0; this.targetShiftY = 0; this.zoom = 1.18; this.targetZoom = 1.18;
@@ -1374,11 +1447,11 @@ class FieldVisual {
     gl.uniform1f(u.uLow, Math.min(1, this.bands.low * 1.6)); gl.uniform1f(u.uMid, Math.min(1, this.bands.mid * 2.2));
     gl.uniform1f(u.uHigh, Math.min(1, this.bands.high * 3)); gl.uniform1f(u.uLevel, Math.min(1, this.bands.level * 2));
     gl.uniform1f(u.uBright, e.brightness); gl.uniform1f(u.uWarm, e.warmth); gl.uniform1f(u.uDepth, e.depth);
-    gl.uniform1f(u.uMotion, e.motion); gl.uniform1f(u.uHollow, e.hollow);
+    gl.uniform1f(u.uMotion, e.motion * (this.calm.matches ? .25 : 1)); gl.uniform1f(u.uHollow, e.hollow);
     gl.uniform1f(u.uSwell, e.swell); gl.uniform1f(u.uSub, e.submerge); gl.uniform1f(u.uSusp, e.suspend);
     // XY nudges the plate modes too, so the pad reads visually as well as sonically
     gl.uniform1f(u.uN, v.n + E.xy.x * .6); gl.uniform1f(u.uM, v.m + E.xy.y * .8);
-    gl.uniform1f(u.uPulse, E.pulseValue()); gl.uniform1f(u.uPDepth, E.pulseOn ? E.ctl.pulseDepth : 0);
+    gl.uniform1f(u.uPulse, E.pulseValue()); gl.uniform1f(u.uPDepth, E.pulseOn && !this.calm.matches ? E.ctl.pulseDepth : 0);
     gl.uniform1f(u.uCut, E.filterType === 'lowpass' ? Math.pow(E.ctl.cutoff, .6) : 1);
     gl.uniform3fv(u.uA, v.a); gl.uniform3fv(u.uB, v.b); gl.uniform3fv(u.uC, v.c);
     gl.uniform4fv(u.uRip, new Float32Array(this.ripples.flat()));
@@ -1445,6 +1518,7 @@ class LayerRack {
       const S = this.L[id];
       S.g = c.createGain(); S.g.gain.value = 0; S.g.connect(this.lev.in);
       S.gw = c.createGain(); S.gw.gain.value = 0; S.gw.connect(this.wet);
+      clearTimeout(S.stopT); S.stopT = 0; S.nodes = S.clipSrc = null;   // voices of an earlier engine are gone
       if (S.on) { this._startNodes(S, c.currentTime); S.g.gain.value = S.gw.gain.value = this._lvl(S); } // restarted engine: bring running layers back
     }
     this.nextT = c.currentTime + .1;
@@ -1505,24 +1579,35 @@ class LayerRack {
         S.startAt = start; S.pending = true;
         setTimeout(() => { S.pending = false; this.onChange && this.onChange(); }, Math.max(0, (start - t) * 1000));
       } else S.startAt = t;
-      this._startNodes(S, start);
+      if (S.stopT && S.madeFor === S.clip) { clearTimeout(S.stopT); S.stopT = 0; }   // still fading out: bring the same voices back, never a second set
+      else { this._stopNodes(S); this._startNodes(S, start); }
       const fade = S.kind === 'loop' ? .25 : (this.fadeIn ?? 1.1);
       [S.g, S.gw].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(this._lvl(S), start, fade); });
     } else {
       S.pending = false;
       [S.g, S.gw].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(0, t, instant ? .05 : (S.kind === 'loop' ? 1.3 : (this.fadeOut ?? 1.3))); });
-      const nodes = S.nodes, src = S.clipSrc; S.nodes = null; S.clipSrc = null;
-      const hold = instant ? 300 : Math.max(7000, (S.kind === 'loop' ? 1.3 : (this.fadeOut ?? 1.3)) * 6000);
-      setTimeout(() => { try { nodes && nodes.stop(); } catch {} try { src && src.stop(); } catch {} }, hold);
+      this._stopAfterFade(S, t + (instant ? .3 : Math.max(7, (S.kind === 'loop' ? 1.3 : (this.fadeOut ?? 1.3)) * 6)));
     }
     this.onChange && this.onChange();
     return on;
   }
   stopAll(instant) { for (const id in this.L) if (this.L[id].on) this.toggle(id, false, 1, instant); }
 
+  /** Ends a layer's voices when its fade has run out on the audio clock, which stands still during Pause. */
+  _stopAfterFade(S, end) {
+    clearTimeout(S.stopT);
+    S.stopT = setTimeout(() => {
+      if (this.c.state === 'running' && this.c.currentTime < end - .02) this._stopAfterFade(S, end); else this._stopNodes(S);
+    }, Math.max(20, (end - this.c.currentTime) * 1000));
+  }
+  _stopNodes(S) {
+    clearTimeout(S.stopT); S.stopT = 0;
+    try { S.nodes && S.nodes.stop(); } catch {} try { S.clipSrc && S.clipSrc.stop(); } catch {}
+    S.nodes = S.clipSrc = null;
+  }
   /* sustained voices are created on start; stepped voices are scheduled by _sched */
   _startNodes(S, t) {
-    const c = this.c, E = this.E;
+    const c = this.c, E = this.E; S.madeFor = S.clip;
     if (S.clip) {
       const src = c.createBufferSource(); src.buffer = S.clip.buffer; src.loop = true;
       src.connect(S.g); src.start(t); S.clipSrc = src; return;
@@ -1581,7 +1666,7 @@ class LayerRack {
     const hz = E.pulseHz(), now = c.currentTime, glide = E._rootGlide ? E._rootGlide.tc / 1000 : .3;
     const slowTick = now - (this._slowT || 0) > .2; if (slowTick) this._slowT = now;
     for (const id of (slowTick ? ['choir', 'throat'] : [])) {
-      const N = this.L[id].nodes; if (!N) continue;
+      const N = this.L[id].nodes; if (!N || !this.L[id].on) continue;
       N.oscs.forEach(x => { const f = E.targetRoot * x.h; if (Math.abs((x.f || 0) - f) > .01) { x.f = f; x.o.frequency.cancelScheduledValues(now); x.o.frequency.setTargetAtTime(f, now, glide); } });
       const ph = id === 'choir' ? E.time * .035 : E.time * hz / 8;
       const x = (Math.sin(ph * Math.PI * 2) + 1) / 2 * (VOWELS.length - 1), i = Math.min(VOWELS.length - 2, Math.floor(x)), k = x - i;
@@ -1720,11 +1805,11 @@ class SleepTimer {
     if (!this.endAt || !this.E.ctx) return;
     const r = this.remaining(), FADE = 90000;
     const mul = r >= FADE ? 1 : Math.pow(r / FADE, 1.6);
-    if (Math.abs(mul - this.E.sleepMul) > .002) { this.E.sleepMul = mul; this.E.setVolume(this.E.volume); }
+    if (Math.abs(mul - this.E.sleepMul) > .002 || r <= 0) { this.E.sleepMul = mul; this.E.setVolume(this.E.volume); }
     if (r <= 0) {
       this.endAt = 0; this.minutes = 0; this.slept = true;
       if (this.rack) this.rack.stopAll(true);
-      setTimeout(() => { try { this.E.ctx.suspend(); } catch {} }, 600);
+      setTimeout(() => { if (this.slept) try { this.E.ctx.suspend(); } catch {} }, 600);
       this.onDone && this.onDone();
     }
   }
@@ -1792,21 +1877,21 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
     const i = SLEEP_STEPS.indexOf(sleep.minutes), n = SLEEP_STEPS[(i + 1) % SLEEP_STEPS.length];
     sleep.set(n); toast(n ? `Sleep in ${n} minutes` : 'Sleep timer off'); render();
   }
-  let paused = false;
-  async function togglePause() {
+  let pauseT = 0;
+  function togglePause() {
     if (!E.ctx) return;
-    paused = !paused;
-    if (paused) { E.master.gain.setTargetAtTime(0, E.ctx.currentTime, .6); setTimeout(() => paused && E.ctx.suspend(), 2500); toast('Paused'); }
-    else { await E.ctx.resume(); E.setVolume(E.volume); toast('Playing'); }
-    render();
+    E.userPaused = !E.userPaused; clearTimeout(pauseT);
+    if (E.userPaused) { E._out(0, .6); pauseT = setTimeout(() => E.ctx.suspend(), 3500); toast('Paused'); }   // suspend once the fade can no longer be heard
+    else { E.setVolume(E.volume); E.ctx.resume().catch(() => {}); toast('Playing'); }
+    window.__guard.syncLock(); render();
   }
 
   /* 8 buttons, same order as keys 1–8 */
   const BTNS = [
-    ...PRESETS.map((p, i) => ({ name: p.name, sub: p.sub, act: () => applyPreset(i), lit: () => current === i, sw: SCENES[p.scene].v })),
+    ...PRESETS.map((p, i) => ({ name: p.name, sub: p.sub, act: () => { if (E.userPaused) togglePause(); applyPreset(i); }, lit: () => current === i, sw: SCENES[p.scene].v })),
     { name: 'Journey', sub: () => journey ? 'Drifting' : 'Off', act: toggleJourney, lit: () => !!journey, util: true },
     { name: 'Sleep', sub: () => sleep.minutes ? sleep.label() : 'Off', act: cycleSleep, lit: () => sleep.minutes > 0, util: true },
-    { name: 'Pause', sub: () => paused ? 'Paused' : 'Playing', act: togglePause, lit: () => paused, util: true },
+    { name: 'Pause', sub: () => E.userPaused ? 'Paused' : 'Playing', act: togglePause, lit: () => E.userPaused, util: true },
   ];
   const rgb = a => `rgb(${a.map(x => Math.round(x * 255)).join(',')})`;
   const btnEls = BTNS.map((b, i) => {
@@ -1848,8 +1933,7 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   let faded = false;
   function toggleFade() {
     if (!E.ctx) return; faded = !faded;
-    E.master.gain.cancelScheduledValues(E.ctx.currentTime); E.master.gain.setValueAtTime(E.master.gain.value, E.ctx.currentTime);
-    E.master.gain.setTargetAtTime(faded ? 0 : E.volume * E.sleepMul, E.ctx.currentTime, faded ? 6 : 3);
+    E._out(faded ? 0 : E.volume * E.sleepMul, faded ? 6 : 3);
     toast(faded ? 'Fading to silence' : 'Fading back in');
   }
   function toggleControls() { if (document.body.classList.contains('idle')) wake(); else document.body.classList.add('idle'); }
@@ -1858,11 +1942,18 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   let toastT = 0, idleT = 0;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
   function wake() {
+    if (sleep.slept) return;
     document.body.classList.remove('idle');
     clearTimeout(idleT);
     idleT = setTimeout(() => { if (E.ctx) document.body.classList.add('idle'); }, 12000);
   }
   ['pointerdown', 'pointermove'].forEach(ev => window.addEventListener(ev, e => { if (e.type === 'pointermove' && e.pointerType !== 'mouse') return; wake(); }, { passive: true }));
+  document.addEventListener('focusin', wake);
+  /* While the controls are hidden, the first tap only brings them back: it never presses the one under the finger. */
+  let hiddenTap = false;
+  window.addEventListener('pointerdown', () => { hiddenTap = document.body.classList.contains('idle'); }, { capture: true });
+  window.addEventListener('keydown', () => { hiddenTap = false; }, { capture: true });
+  ['mousedown', 'click'].forEach(ev => window.addEventListener(ev, e => { if (hiddenTap && $('dock').contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true }));
 
   /* keyboard: 1–8 buttons, - = volume, [ ] tone. Keys never reveal the controls (good for installations). */
   /* learnable mapping for any 8-key, 2-knob pad: each action remembers whatever key the pad sends */
@@ -1895,43 +1986,50 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   }
   let learning = null;
   function learnShow() {
-    if (learning.i >= ACTIONS.length) { keymap = learning.map; try { localStorage.setItem(MKEY, JSON.stringify(keymap)); } catch {} $('learn-ov').hidden = true; learning = null; toast('Keyboard saved'); return; }
+    if (learning.i >= ACTIONS.length) { keymap = learning.map; try { localStorage.setItem(MKEY, JSON.stringify(keymap)); } catch {} learnEnd(); toast('Keyboard saved'); return; }
     $('lo-step').textContent = `Step ${learning.i + 1} of ${ACTIONS.length}`; $('lo-t').textContent = ACTIONS[learning.i].label;
   }
-  function learnStart(e) { if (e) e.stopPropagation(); learning = { i: 0, map: {} }; $('learn-ov').hidden = false; learnShow(); }
+  function learnStart(e) { if (e) e.stopPropagation(); learning = { i: 0, map: {} }; $('learn-ov').hidden = false; $('dock').inert = true; learnShow(); $('learn-card').focus(); }
+  function learnEnd() { learning = null; $('learn-ov').hidden = true; $('dock').inert = false; $('learn').focus(); }
   $('learn').onclick = learnStart;
-  $('lo-skip').onclick = () => { if (!learning) return; learning.i++; learnShow(); };
-  $('lo-cancel').onclick = () => { learning = null; $('learn-ov').hidden = true; };
-  $('lo-reset').onclick = () => { keymap = null; try { localStorage.removeItem(MKEY); } catch {} learning = null; $('learn-ov').hidden = true; toast('Keyboard reset to the standard keys'); };
+  $('lo-skip').onclick = e => { if (!learning) return; if (e.detail) $('learn-card').focus(); learning.i++; learnShow(); };   // after a mouse click, Enter and Space can be taught again
+  $('lo-cancel').onclick = learnEnd;
+  $('lo-reset').onclick = () => { keymap = null; try { localStorage.removeItem(MKEY); } catch {} learnEnd(); toast('Keyboard reset to the standard keys'); };
 
   window.addEventListener('keydown', e => {
+    // Tab, Escape and lone modifier keys belong to the browser. They never start the sound and cannot be taught.
+    if (e.key === 'Escape' && learning) { learnEnd(); return; }
+    if (e.key === 'Tab') { if (sleep.slept) goodnight(); else wake(); }
+    if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'ContextMenu'].includes(e.key)) return;
+    const at = document.activeElement, press = e.key === 'Enter' || e.key === ' ';
     if (learning) {
-      if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (press && at && at.closest('button')) return;
       e.preventDefault();
       const k = sig(e);
       for (const id in learning.map) learning.map[id] = learning.map[id].filter(x => x !== k);
       learning.map[ACTIONS[learning.i].id] = [k]; learning.i++; learnShow(); return;
     }
     const id = actionFor(e);
+    // Browser shortcuts and F-keys pass through, unless this very key was taught to a pad. A link with focus keeps its own keys.
+    if ((e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.key)) && !(keymap && id)) return;
+    if (at && at.closest('a') && (press || !E.ctx)) return;
     if (e.repeat && !(id && /^(vol|tone|tex)/.test(id) && id !== 'toneCycle')) return;
     if (!E.ctx) { begin(); return; }
     if (sleep.slept) { wakeSleep(); return; }
-    if (id) { e.preventDefault(); run(id); }
+    if (id) { e.preventDefault(); run(id); } else if ($('dock').contains(at)) wake();
   });
 
-  /* audio health + keep the screen awake */
-  const kick = () => { if (E.ctx && !paused && !sleep.slept && E.ctx.state !== 'running') E.resume(); };
+  /* audio health (the Live Guard keeps the screen awake) */
+  const kick = () => { if (E.ctx && !E.userPaused && !sleep.slept && E.ctx.state !== 'running') E.resume(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, kick, { capture: true }));
-  let lock = null;
-  const keepAwake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { kick(); keepAwake(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { kick(); if (sleep.slept) goodnight(); } });
   const keep = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
   keep.loop = true; keep.setAttribute('playsinline', '');
 
   /* self-healing: if iOS interrupts audio (route change, Bluetooth, call, Siri), try to bring it back */
   let healT = 0;
   const heal = () => {
-    if (!E.ctx || paused || sleep.slept || E.ctx.state === 'running') return;
+    if (!E.ctx || E.userPaused || sleep.slept || E.ctx.state === 'running') return;
     E.resume().then(() => { if (E.ctx.state === 'running') { keep.play().catch(() => {}); E.setVolume(E.volume); } else toast('Tap anywhere to bring the sound back'); });
   };
   E.onState = st => { clearTimeout(healT); if (st !== 'running') healT = setTimeout(heal, 400); };
@@ -1939,20 +2037,32 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
 
   /* if the browser reloads the page (iPad memory pressure), offer a one-tap resume of the same mood */
   const SKEY = 'hf-simple-state';
-  const saveState = () => { try { if (E.ctx) sessionStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), playing: !paused && !sleep.slept, current, level: E.ctl.level, tone, tex: E.textureMix, journey: !!journey })); } catch {} };
+  const saveState = () => { try { if (E.ctx) sessionStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), playing: !E.userPaused && !sleep.slept, current, level: E.ctl.level, tone, tex: E.textureMix, journey: !!journey })); } catch {} };
   let restore = null;
   try { const r = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); if (r && r.playing && Date.now() - r.t < 3 * 3600e3) restore = r; } catch {}
   if (restore) {
-    const gp = document.querySelector('#gate .gate-inner > p'); if (gp) gp.textContent = 'The sound stopped unexpectedly. Tap Resume to pick up where you left off: ' + PRESETS[restore.current].name + '.';
+    const gp = document.querySelector('#gate .gate-inner > p'); if (gp) gp.textContent = 'Pick up where you left off: ' + PRESETS[restore.current].name + '.';
     $('begin').textContent = 'Resume';
   }
   setInterval(saveState, 2000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); });
   window.addEventListener('pagehide', saveState);
 
-  sleep.onDone = () => { $('sleep-ov').hidden = false; if (journey) toggleJourney(); render(); };
-  async function wakeSleep() { await sleep.wake(); $('sleep-ov').hidden = true; applyPreset(current); }
+  /* Goodnight: the words stay for 10 seconds, then the screen goes black. A mouse move or coming back to the page shows them again. */
+  let nightT = 0;
+  function goodnight() {
+    const ov = $('sleep-ov'); ov.hidden = false; ov.classList.remove('dark'); $('dock').inert = true; document.body.classList.add('idle');
+    clearTimeout(nightT); nightT = setTimeout(() => ov.classList.add('dark'), 10000);
+  }
+  sleep.onDone = () => { goodnight(); window.__guard.syncLock(); if (journey) toggleJourney(); render(); };
+  function wakeSleep() {
+    clearTimeout(nightT); clearTimeout(pauseT); E.userPaused = false;
+    $('sleep-ov').hidden = true; $('dock').inert = false;
+    sleep.wake(); wake(); window.__guard.syncLock(); applyPreset(current);
+  }
   $('sleep-ov').onclick = wakeSleep;
+  $('sleep-ov').onpointermove = e => { if (e.pointerType === 'mouse') goodnight(); };
+  $('sleep-links').onclick = e => e.stopPropagation();
 
   let starting = false;
   async function begin() {
@@ -1963,13 +2073,13 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
     if (restore) { applyPreset(restore.current, 4); setVol(restore.level); setTone(restore.tone); if (restore.tex != null) setTex(restore.tex); if (restore.journey && !journey) toggleJourney(); restore = null; }
     else applyPreset(0, 4);
     $('gate').classList.add('gone'); setTimeout(() => $('gate').remove(), 1500);
-    $('dock').hidden = false; keepAwake(); wake();
+    $('dock').hidden = false; window.__guard.syncLock(); wake();
   }
   $('begin').onclick = begin;
 
   render();
   let lastF = 0; const minDt = HF_LITE ? 1000 / 30 : 1000 / 60;
-  function frame(t) { requestAnimationFrame(frame); if (document.hidden || t - lastF < (RM.matches ? 1000 / 10 : minDt) - 2) return; lastF = t; V.frame(); }
+  function frame(t) { requestAnimationFrame(frame); if (document.hidden || sleep.slept || t - lastF < (RM.matches ? 1000 / 10 : minDt) - 2) return; lastF = t; V.frame(); }
   requestAnimationFrame(frame);
   setInterval(() => { if (E.ctx) render(); }, 1000);
 })();
