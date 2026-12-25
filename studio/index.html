@@ -483,12 +483,17 @@ body.proj-view .gate, body.proj-view .panel, body.proj-view .show-btn, body.proj
     } else deadFor = 0;
   }, 1000);
 
-  /* ---------- 3. keep the screen awake ---------- */
-  let lock = null;
+  /* ---------- 3. keep the screen awake while there is sound, and let it sleep when there is none ---------- */
+  let lock = null, asking = false;
+  const awake = () => window.__projector || !!(eng() && eng().ctx && !isSleeping());
   async function wake() {
-    if (!('wakeLock' in navigator) || document.hidden || lock) return;
-    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
+    if (!('wakeLock' in navigator) || document.hidden || lock || asking || !awake()) return;
+    asking = true;
+    try { const l = lock = await navigator.wakeLock.request('screen'); l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch {}
+    asking = false;
   }
+  window.__guard.wake = wake;
+  setInterval(() => { if (awake()) wake(); else if (lock) { lock.release().catch(() => {}); lock = null; } }, 1000);
   ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, wake, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
@@ -1040,15 +1045,17 @@ class HarmonicEngine {
        Goes straight to the compressor so the sculpt filter never swallows it. */
     this.beatBus = c.createGain(); this.beatBus.gain.value = 0;
     this.toneLP = c.createBiquadFilter(); this.toneLP.type = 'lowpass'; this.toneLP.Q.value = 1.4; this.toneLP.frequency.value = 900;
-    this.beatBus.connect(this.toneLP); this.toneLP.connect(this.comp);   // tone has its own filter, outside the sculpt filter
+    this.toneOut = c.createGain(); this.toneOut.gain.value = this._toneLvl();   // the tone skips the master gain, so the level and the sleep timer reach it here
+    this.beatBus.connect(this.toneLP); this.toneLP.connect(this.toneOut); this.toneOut.connect(this.comp);   // tone has its own filter, outside the sculpt filter
     this.toneLfoAmt = c.createGain(); this.toneLfoAmt.gain.value = 0; this.fLfo.connect(this.toneLfoAmt); this.toneLfoAmt.connect(this.toneLP.detune);
     const bSend = c.createGain(); bSend.gain.value = .12; this.beatBus.connect(bSend); bSend.connect(this.reverbSend);
     this.binL = c.createOscillator(); this.binR = c.createOscillator();
+    { const fc = this.carrierHz(), off = this.toneHz() / 2; this.binL.frequency.value = fc - off; this.binR.frequency.value = fc + off; }   // start on pitch, no slide from 440 Hz
     const bMerge = c.createChannelMerger(2);
     this.binL.connect(bMerge, 0, 0); this.binR.connect(bMerge, 0, 1);
     this.binG = c.createGain(); this.binG.gain.value = 0; bMerge.connect(this.binG); this.binG.connect(this.beatBus);
     this.binL.start(); this.binR.start();
-    this.isoO = c.createOscillator();
+    this.isoO = c.createOscillator(); this.isoO.frequency.value = this.carrierHz();
     { const re = new Float32Array([0, 0, 0, 0, 0]), im = new Float32Array([0, 1, .32, .16, .07]); this.isoO.setPeriodicWave(c.createPeriodicWave(re, im)); }
     this.tLfo = c.createOscillator(); this.tLfo.frequency.value = 6; this.tLfo.start();   // tone pulse rate (own LFO)
     this.isoVCA = c.createGain(); this.isoVCA.gain.value = .5;
@@ -1151,7 +1158,12 @@ class HarmonicEngine {
     const amt = clamp((this.sidechain ?? .35) * vel); if (!this.duckG || amt < .005) return;
     const g = this.duckG.gain; g.setTargetAtTime(1 - amt, t, .012); g.setTargetAtTime(1, t + .07, .28);
   }
-  setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v * this.sleepMul, this.ctx.currentTime, .2); }
+  _toneLvl() { return this.volume * this.sleepMul / .8; }   // 1 at the default level of 80
+  setVolume(v) {
+    this.volume = v; if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(v * this.sleepMul, t, .2); this.toneOut.gain.setTargetAtTime(this._toneLvl(), t, .2);
+  }
   setRoot(hz) { this.targetRoot = clamp(hz, 20, 400); this._glideRoot(); }
   shiftRoot(ratio) {
     let r = this.targetRoot * ratio;
@@ -1361,7 +1373,7 @@ class HarmonicEngine {
   }
 
   _bell(h, vel) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.ctx.state !== 'running') return;   // paused or asleep: the clock stands still, so strikes would pile up and all sound at once
     const c = this.ctx, now = c.currentTime + .01, e = this.eff();
     let f = this.targetRoot * h;
     let oct = 0;
@@ -1659,6 +1671,7 @@ class LayerRack {
     this.c = c;
     this.bus = c.createGain(); this.bus.gain.value = E.textureMix ?? .6; E.rackBus = this.bus;
     this.lev = E.mkLev(-32, 2.5, 1.25); this.lev.out.connect(this.bus);   // layers -> leveller -> texture amount (bus)
+    for (const id in this.L) { const D = this.L[id].dying; if (D) { clearTimeout(D.timer); this.L[id].dying = null; } }   // voices of an old engine are gone with it
     this.bus.connect(E.master);
     this.send = c.createGain(); this.send.gain.value = .55; this.bus.connect(this.send); this.send.connect(E.reverbSend);
     this.wet = c.createGain(); this.wet.gain.value = 1; this.wet.connect(E.reverbSend); // reverb-only path (shimmer, rain)
@@ -1726,14 +1739,21 @@ class LayerRack {
         S.startAt = start; S.pending = true;
         setTimeout(() => { S.pending = false; this.onChange && this.onChange(); }, Math.max(0, (start - t) * 1000));
       } else S.startAt = t;
-      this._startNodes(S, start);
+      const D = S.dying; S.dying = null;
+      if (D) clearTimeout(D.timer);
+      if (D && D.nodes && !S.clip) S.nodes = D.nodes;   // back on while still fading: keep the same voices, do not stack a second set
+      else {
+        if (D && D.nodes) { try { D.nodes.stop(); } catch {} }
+        if (D && D.src) { try { D.out.gain.setTargetAtTime(0, start, .03); D.src.stop(start + .25); } catch {} }   // a loop starts again from its top as the old one ends
+        this._startNodes(S, start);
+      }
       const fade = S.kind === 'loop' ? .25 : 1.1;
       [S.g, S.gw].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(this._lvl(S), start, fade); });
     } else {
       S.pending = false;
       [S.g, S.gw].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.setTargetAtTime(0, t, instant ? .05 : 1.3); });
-      const nodes = S.nodes, src = S.clipSrc; S.nodes = null; S.clipSrc = null;
-      setTimeout(() => { try { nodes && nodes.stop(); } catch {} try { src && src.stop(); } catch {} }, instant ? 300 : 7000);
+      const D = S.dying = { nodes: S.nodes, src: S.clipSrc, out: S.clipOut }; S.nodes = null; S.clipSrc = null;
+      D.timer = setTimeout(() => { if (S.dying === D) S.dying = null; try { D.nodes && D.nodes.stop(); } catch {} try { D.src && D.src.stop(); } catch {} }, instant ? 300 : 7000);
     }
     this.onChange && this.onChange();
     return on;
@@ -1745,7 +1765,7 @@ class LayerRack {
     const c = this.c, E = this.E;
     if (S.clip) {
       const src = c.createBufferSource(); src.buffer = S.clip.buffer; src.loop = true;
-      src.connect(S.g); src.start(t); S.clipSrc = src; return;
+      S.clipOut = c.createGain(); src.connect(S.clipOut); S.clipOut.connect(S.g); src.start(t); S.clipSrc = src; return;
     }
     if (S.id === 'choir') S.nodes = this._choir(S, t);
     if (S.id === 'throat') S.nodes = this._throat(S, t);
@@ -2468,10 +2488,12 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   function encKind(key, v, bound) {
     if (settings.enc !== 'auto') return settings.enc;
     if (bound && bound !== 'auto') return bound;
-    const h = encHist[key] || (encHist[key] = { last: null, kind: null });
+    const h = encHist[key] || (encHist[key] = { last: null, kind: null, run: 0 });
+    h.run = v === h.last ? h.run + 1 : 1;
     if (!h.kind && h.last != null) {
-      if (v === h.last) h.kind = (v <= 15 || v >= 113) ? 'rel2' : (v >= 49 && v <= 79 ? 'rel64' : 'abs');
-      else h.kind = 'abs';
+      // a plain knob resting at an end repeats 0 or 127 too: 0 proves nothing, 127 only after four in a row (an encoder turning left)
+      if (v !== h.last) h.kind = 'abs';
+      else if (v !== 0 && (v !== 127 || h.run >= 4)) h.kind = (v <= 15 || v >= 113) ? 'rel2' : (v >= 49 && v <= 79 ? 'rel64' : 'abs');
     }
     h.last = v;
     return h.kind; // null on the very first message -> ignored, avoids a jump
@@ -2557,7 +2579,7 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
       const same = wiz.msgs.filter(m => m[0] === key);
       if (same.length >= 3) {
         const vals = same.map(m => m[1]);
-        const rep = vals.some((x, j) => j && x === vals[j - 1]);
+        const rep = vals.some((x, j) => j && x === vals[j - 1] && x !== 0 && (x !== 127 || vals.every(y => y === 127)));   // a knob resting at an end is not an encoder
         const enc = !rep ? 'abs' : ((vals[0] <= 15 || vals[0] >= 113) ? 'rel2' : 'rel64');
         unbind(key); map.knobs[S.idx] = { key, enc }; wiz.used.add(key);
         wiz.step++; wiz.msgs = []; renderWiz();
@@ -2567,6 +2589,8 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
 
   // MIDI I/O
   let midiAccess = null;
+  const midiHeld = new Map();   // pad -> the input holding it down
+  const midiPad = (i, on, vel, port) => { if (on) midiHeld.set(i, port); else midiHeld.delete(i); padPress(i, on, vel); };
   async function connectMidi() {
     if (!navigator.requestMIDIAccess) {
       const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -2577,8 +2601,9 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
     try {
       midiAccess = await navigator.requestMIDIAccess();
       const bind = () => {
-        const names = [];
-        midiAccess.inputs.forEach(inp => { inp.onmidimessage = onMidi; names.push(inp.name); });
+        const names = [], live = new Set();
+        midiAccess.inputs.forEach(inp => { if (inp.state === 'disconnected') return; inp.onmidimessage = e => onMidi(e, inp.id); names.push(inp.name); live.add(inp.id); });
+        for (const [i, port] of midiHeld) if (!live.has(port)) midiPad(i, false);   // unplugged mid-hold: let go of its pads
         $('midi-dev').textContent = names.length ? names.join(', ') : 'no inputs found';
         $('midi').setAttribute('aria-pressed', names.length > 0);
         $('midi-led').classList.toggle('on', names.length > 0);
@@ -2595,7 +2620,7 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   }
   $('midi').onclick = () => connectMidi();
   let monT = 0;
-  function onMidi({ data }) {
+  function onMidi({ data }, port) {
     const [st, d1, d2 = 0] = data, type = st & 0xf0, ch = st & 0x0f;
     if (st >= 0xf0) return; // clock / sysex
     const isOn = type === 0x90 && d2 > 0, isOff = type === 0x80 || (type === 0x90 && d2 === 0), isCC = type === 0xb0;
@@ -2614,10 +2639,10 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
     }
     if (isOn || isOff) {
       const i = findPad('n', ch, d1);
-      if (i >= 0) padPress(i, isOn, d2 / 127);
+      if (i >= 0) midiPad(i, isOn, d2 / 127, port);
     } else if (isCC) {
       let pi = findPad('c', ch, d1);
-      if (pi >= 0) { padPress(pi, d2 >= 64, 1); return; }
+      if (pi >= 0) { midiPad(pi, d2 >= 64, 1, port); return; }
       let ki = findKnob(ch, d1);
       if (ki < 0) { // auto-claim: first unmapped CCs fill empty knob slots in order
         const free = map.knobs.findIndex(b => !b);
@@ -2760,8 +2785,12 @@ window.LAYER_DEFS = LAYER_DEFS; window.LayerRack = LayerRack; window.SleepTimer 
   window.addEventListener('blur', () => { shiftKey = false; [...held].forEach(i => padPress(i, false)); });
 
   /* ================= Start ================= */
+  let starting = false;
   $('begin').onclick = async () => {
-    try { await E.start(); } catch (err) { status('Audio could not start: ' + err.message); return; }
+    if (starting || E.ctx) return;   // a second press while the gate fades must not build a second engine
+    starting = true;
+    try { await E.start(); } catch (err) { starting = false; try { await E.ctx?.close(); } catch {} E.ctx = null; status('Audio could not start: ' + err.message); return; }
+    window.__guard?.wake();
     keep.play().catch(() => {});
     $('gate').classList.add('gone');
     $('panel').hidden = false; updateShift();
