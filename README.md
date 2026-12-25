@@ -8,3 +8,23 @@ A generative drone instrument built from one root note and its natural overtones
 - **Touch** (`/touch/`): the touch-first version, made for iPad. Spin the orb, play the colour pads, breathe with the room.
 
 Everything runs in the browser. There's no AI inside, no tracking, and no accounts.
+
+## Checks
+
+Every merge to `main` goes live, so run the browser checks first. They need Node 20 or newer and Playwright with Chromium:
+
+```
+npm install --global playwright
+npx playwright install chromium
+node tests/check.mjs
+```
+
+- `node tests/check.mjs pause sky` runs only the checks whose name contains one of those words.
+- `WORKERS=2 node tests/check.mjs` runs fewer at a time, for a slow computer.
+- `BASE=https://harmonicfield.org node tests/check.mjs` runs the same checks against the live site.
+
+The same checks run on every pull request (`.github/workflows/checks.yml`).
+
+## Icons and link pictures
+
+`node tests/make-images.mjs` makes the icons and the pictures shown when `/touch/` and `/sky/` are shared. Run it again when the look of those pages changes. It also needs ImageMagick.

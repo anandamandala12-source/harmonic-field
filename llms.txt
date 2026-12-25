@@ -7,12 +7,12 @@ Harmonic Field is a drone instrument made by Ananda. Open a page, press Begin, a
 ## Pages
 
 - [Harmonic Field](https://harmonicfield.org/): the simple drone. Eight moods, Journey, a sleep timer, volume and tone.
-- [Sky Drone](https://harmonicfield.org/sky/): the drone played by the live weather over Carbondale, Colorado. Pressure, wind, clouds and evening shape the sound.
-- [Harmonic Field Touch](https://harmonicfield.org/touch/): the touch-first version, made for iPad. Spin the orb, play the colour pads, breathe with the room.
+- [Touch](https://harmonicfield.org/touch/): the touch-first version, made for iPad. Spin the orb, play the colour pads, breathe with the room.
+- [Sky drone](https://harmonicfield.org/sky/): a drone played by the live weather over Carbondale, Colorado. Pressure, wind, clouds and evening shape the sound. You can also set the weather by hand.
 
 ## How it is tuned
 
-The drone is built from one low root and its first 16 harmonics, each a whole-number multiple of that root: the harmonic series of the root. Singing bowls, rain and other layers add colour on top of the drone.
+On Harmonic Field and Touch, the drone is built from one low root, 55 Hz, and its first 16 harmonics, each a whole-number multiple of that root: the harmonic series of the root. Singing bowls, rain and other layers add colour on top of the drone. Sky drone starts from a 108 Hz root, and the air pressure and the time of day bend it a little.
 
 ## About
 
