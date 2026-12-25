@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sky Drone — Carbondale</title>
+<title>Sky Drone · Carbondale</title>
 <meta name="description" content="A Harmonic Field drone played by the live sky over Carbondale, Colorado.">
 <link rel="canonical" href="https://harmonicfield.org/sky/">
 <meta property="og:type" content="website">
@@ -11,10 +11,10 @@
 <meta property="og:title" content="Sky Drone · Harmonic Field">
 <meta property="og:description" content="A Harmonic Field drone played by the live sky over Carbondale, Colorado.">
 <meta property="og:url" content="https://harmonicfield.org/sky/">
-<meta property="og:image" content="https://harmonicfield.org/og.png">
+<meta property="og:image" content="https://harmonicfield.org/og-sky.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Harmonic Field start screen: an amber ring, the title and a Begin button on a dark field">
+<meta property="og:image:alt" content="The Sky Drone page at dusk: a violet and amber sky behind a small panel with the weather over Carbondale and the play controls">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
@@ -39,29 +39,40 @@
   "inLanguage": "en"
 }
 </script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e8a85c' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23e8a85c' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%23e8a85c'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05080d">
 <style>
-  :root{--ink:#eef2f5;--dim:#9fb0bd;--panel:rgba(10,16,24,.62);--line:rgba(255,255,255,.12);--accent:#f2c879}
+  :root{--ink:#eef2f5;--dim:#aebdc9;--panel:rgba(10,16,24,.74);--line:rgba(255,255,255,.12);--accent:#f2c879}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#05080d;color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .ui{position:fixed;inset:auto 16px 16px 16px;max-width:460px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .ui{position:fixed;inset:auto 16px 16px 16px;max-width:460px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
   h1{font-size:18px;margin:0 0 2px;font-weight:600;letter-spacing:.01em}
   .sub{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.4}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  button{font:inherit;font-size:14px;color:#10141a;background:var(--accent);border:0;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600}
+  button{font:inherit;font-size:14px;color:#10141a;background:var(--accent);border:0;border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:600}
+  #play{min-width:120px}
   button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
-  button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button[aria-pressed=true]{background:rgba(242,200,121,.14);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px;margin:12px 0 4px;font-size:12px;color:var(--dim)}
   .readout b{display:block;color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
   .map{font-size:12px;color:var(--dim);margin:8px 0 0;line-height:1.5}
-  details{margin-top:10px;font-size:13px}
-  summary{cursor:pointer;color:var(--ink)}
+  details{font-size:13px}
+  summary{cursor:pointer;color:var(--ink);padding:14px 0;min-height:44px;box-sizing:border-box}
   label{display:grid;grid-template-columns:92px 1fr 44px;gap:8px;align-items:center;margin:8px 0;color:var(--dim);font-size:12px}
   input[type=range]{width:100%;accent-color:var(--accent)}
-  .src{font-size:11px;color:var(--dim);margin-top:10px}
-  .src a{color:var(--dim)}
-  .status{font-size:12px;color:var(--accent);min-height:1em;margin-top:6px}
-  @media (max-width:520px){.ui{inset:auto 8px 8px 8px;padding:14px}.readout{grid-template-columns:repeat(2,1fr)}}
+  .links{display:flex;flex-wrap:wrap;gap:0 18px;font-size:12px}
+  .links a{display:inline-flex;align-items:center;min-height:44px;color:var(--dim)}
+  .src{font-size:11px;color:var(--dim);margin:14px 0 0;line-height:1.5}
+  .src a{position:relative;z-index:1;color:var(--dim);padding:16px 0}
+  .status{font-size:12px;color:var(--accent);line-height:1.4;min-height:1.4em;margin-top:10px}
+  @media (pointer:coarse),(max-width:520px),(max-height:520px){label{margin:0}input[type=range]{height:44px;margin:0}}
+  @media (max-width:520px){.ui{inset:auto 8px 8px 8px;padding:14px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}.readout{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -70,11 +81,13 @@
   <h1>Sky Drone · Carbondale, CO</h1>
   <p class="sub">A Harmonic Field drone played by the real sky. Air pressure bends the root, wind sets the pulse, clouds darken the tone, and evening slowly lowers everything.</p>
   <div class="row">
-    <button id="play">Play the sky</button>
+    <button id="play" aria-pressed="false">Play the sky</button>
     <button id="quiet" class="ghost" aria-pressed="false">Quiet mode</button>
-    <button id="stop" class="ghost">Stop</button>
+    <button id="stop" class="ghost" disabled>Stop</button>
   </div>
-  <div class="readout" id="readout" aria-live="polite"></div>
+  <div class="status" id="status" role="status"></div>
+  <label>Volume<input id="vol" type="range" min="0" max="100" step="1" value="70" autocomplete="off" aria-label="Volume"><span id="vol_v">70</span></label>
+  <div class="readout" id="readout"></div>
   <p class="map" id="map"></p>
   <details id="manual">
     <summary>Manual weather (fallback / play with it)</summary>
@@ -86,8 +99,8 @@
     <label>Rain mm<input id="m_r" type="range" min="0" max="5" step="0.1"><span id="v_r"></span></label>
     <div class="row"><button id="live" class="ghost">Back to live sky</button></div>
   </details>
-  <div class="status" id="status"></div>
-  <p class="src">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast API (CC BY 4.0), 39.40°N 107.21°W, refreshed every 15 min. Part of <a href="../">Harmonic Field</a>. Made by <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda</a>.</p>
+  <nav class="links" aria-label="More from Harmonic Field"><a href="/">Harmonic Field</a><a href="/touch/">Touch</a><a href="https://www.anandavibration.com/book" target="_blank" rel="noopener">Book a sound healing session</a></nav>
+  <p class="src">Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast API (CC BY 4.0), 39.40°N 107.21°W, refreshed every 15 min. Made by <a href="https://www.anandavibration.com/" target="_blank" rel="noopener">Ananda</a>.</p>
 </section>
 <script>
 (() => {
@@ -95,14 +108,14 @@
   const API=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,is_day&daily=sunrise,sunset&timezone=America%2FDenver&forecast_days=1`;
   // Quiet default preset: a calm, clear evening. Used if the feed fails.
   const DEFAULT={p:812,w:6,c:20,t:10,h:45,r:0,dir:180,day:0.5,time:null,source:'default'};
-  let wx={...DEFAULT}, live=true, quiet=false;
+  let wx={...DEFAULT}, held=null, live=true, quiet=false, note=''; // held: the last live reading
   const $=id=>document.getElementById(id);
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), lerp=(a,b,t)=>a+(b-a)*t;
   const norm=(v,a,b)=>clamp((v-a)/(b-a),0,1);
 
   // daylight 0 (night) .. 1 (midday), with smooth dusk
   function daylight(now,sunrise,sunset){
-    if(!sunrise||!sunset) return 0.5;
+    if(!(sunrise<=sunset)) return 0.5; // also when either time is missing
     const t=now.getTime(), sr=sunrise.getTime(), ss=sunset.getTime(), fade=75*60e3;
     if(t<sr-fade||t>ss+fade) return 0;
     if(t<sr+fade) return norm(t,sr-fade,sr+fade);
@@ -115,17 +128,18 @@
       const r=await fetch(API,{cache:'no-store'});
       if(!r.ok) throw new Error('HTTP '+r.status);
       const j=await r.json(), c=j.current;
-      const sr=new Date(j.daily.sunrise[0]), ss=new Date(j.daily.sunset[0]);
-      const next={p:c.surface_pressure,w:c.wind_speed_10m,c:c.cloud_cover,t:c.temperature_2m,h:c.relative_humidity_2m,r:c.precipitation,dir:c.wind_direction_10m,day:daylight(new Date(),sr,ss),time:c.time,source:'live',sr,ss};
-      if(live){wx=next;syncSliders();}
-      status('');
+      // the feed gives Carbondale wall-clock times, so apply its own offset, not the visitor's
+      const at=s=>new Date(Date.parse(s+'Z')-j.utc_offset_seconds*1000);
+      const num=(v,k)=>Number.isFinite(v)?v:(held||DEFAULT)[k]; // a missing number keeps its last value
+      held={p:num(c.surface_pressure,'p'),w:num(c.wind_speed_10m,'w'),c:num(c.cloud_cover,'c'),t:num(c.temperature_2m,'t'),h:num(c.relative_humidity_2m,'h'),r:num(c.precipitation,'r'),dir:num(c.wind_direction_10m,'dir'),
+        day:daylight(new Date(),at(j.daily.sunrise[0]),at(j.daily.sunset[0])),time:c.time,source:'live'};
+      note='';
     }catch(e){
-      if(live && wx.source!=='live'){wx={...DEFAULT};syncSliders();}
-      status('Live sky unavailable — playing the quiet default. Use Manual weather to shape it.');
+      note=held?'Live sky paused, holding the last reading.':'Live sky unavailable, so this is the quiet default. Use Manual weather to shape it.';
     }
+    if(live){wx=held||{...DEFAULT};syncSliders();}
     render();
   }
-  const status=s=>$('status').textContent=s;
 
   // ---- mapping weather -> sound ----
   function params(){
@@ -144,8 +158,9 @@
   }
 
   // ---- audio ----
-  let ctx=null, nodes=null;
-  const RATIOS=[1,3/2,2,5/2,3,4]; // just-intonation stack
+  let ctx=null, nodes=null, fading=null, dropT=0;
+  const volume=()=>Math.pow($('vol').value/70,3); // 70 is the page's own level, 100 is about three times that
+  const RATIOS=[1,3/2,2,5/2,3,4]; // harmonics 2, 3, 4, 5, 6 and 8 of the note an octave below the root
   const GAINS=[1,.55,.5,.28,.22,.12];
   function impulse(ctx,sec){
     const len=ctx.sampleRate*sec, b=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -154,11 +169,12 @@
   }
   function start(){
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
-    if(ctx.state==='suspended') ctx.resume();
+    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.onstatechange=ui;}
+    ctx.resume().catch(()=>{}); // also wakes a context that a call or the lock screen interrupted
     if(nodes) return;
     const P=params(), t=ctx.currentTime;
     const master=ctx.createGain(); master.gain.setValueAtTime(0,t); master.gain.linearRampToValueAtTime(P.level,t+4);
+    const out=ctx.createGain(); out.gain.value=volume(); // volume slider, and the fade on Stop
     const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=3;
     const filter=ctx.createBiquadFilter(); filter.type='lowpass'; filter.Q.value=0.9; filter.frequency.value=P.cutoff;
     const trem=ctx.createGain(); trem.gain.value=1;
@@ -184,10 +200,10 @@
     const nf=ctx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=3200; nf.Q.value=1.2;
     const ng=ctx.createGain(); ng.gain.value=0; noise.connect(nf).connect(ng).connect(wet); noise.start(t);
     filter.connect(trem); trem.connect(dry); trem.connect(verb); verb.connect(wet);
-    dry.connect(master); wet.connect(master); master.connect(comp).connect(ctx.destination);
+    dry.connect(master); wet.connect(master); master.connect(out).connect(comp).connect(ctx.destination);
     lfo.start(t);
-    nodes={master,filter,lfo,lfoAmt,dry,wet,oscs,ng};
-    dropLoop();
+    nodes={master,out,comp,filter,lfo,lfoAmt,dry,wet,oscs,noise,ng};
+    dropLoop(); keepAwake(true); ui();
   }
   function dropLoop(){
     if(!nodes) return;
@@ -196,7 +212,7 @@
       const t=ctx.currentTime, g=nodes.ng.gain;
       g.cancelScheduledValues(t); g.setValueAtTime(0,t); g.linearRampToValueAtTime(0.05*P.rain,t+0.005); g.exponentialRampToValueAtTime(0.0001,t+0.12);
     }
-    setTimeout(dropLoop, 80+Math.random()*lerp(900,120,P.rain));
+    dropT=setTimeout(dropLoop, 80+Math.random()*lerp(900,120,P.rain));
   }
   function update(){
     if(!nodes||!ctx) return;
@@ -211,31 +227,55 @@
   }
   function stop(){
     if(!nodes) return;
-    const n=nodes, t=ctx.currentTime; nodes=null;
-    n.master.gain.cancelScheduledValues(t); n.master.gain.setTargetAtTime(0,t,0.8);
-    setTimeout(()=>{try{n.oscs.forEach(x=>x.o.stop());n.lfo.stop();}catch(e){}},4000);
+    const n=nodes, t=ctx.currentTime; nodes=null; fading=n; clearTimeout(dropT);
+    n.out.gain.setTargetAtTime(0,t,0.8);
+    [...n.oscs.map(x=>x.o),n.lfo,n.noise].forEach(s=>s.stop(t+4));
+    // once the fade is over, drop this graph and rest the engine, unless Play was pressed again
+    n.noise.onended=()=>{n.comp.disconnect();if(!nodes&&fading===n)ctx.suspend().catch(()=>{});};
+    keepAwake(false); ui();
+  }
+  // keep a phone's screen on while playing
+  let wake=null;
+  function keepAwake(on){
+    if(on&&!wake&&navigator.wakeLock&&!document.hidden){
+      const w=wake=navigator.wakeLock.request('screen'), gone=()=>{if(wake===w)wake=null;};
+      w.then(l=>l.addEventListener('release',gone),gone);
+    }else if(!on&&wake){wake.then(l=>l.release()).catch(()=>{});wake=null;}
   }
   // recover from tab suspension
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&nodes&&ctx.state!=='running')ctx.resume();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nodes){ctx.resume().catch(()=>{});keepAwake(true);}});
 
   // ---- UI ----
   const sliders={p:'m_p',w:'m_w',c:'m_c',t:'m_t',h:'m_h',r:'m_r'};
   function syncSliders(){for(const k in sliders){$(sliders[k]).value=wx[k];$('v_'+sliders[k].slice(2)).textContent=(+wx[k]).toFixed(k==='p'?1:0);}}
   for(const k in sliders){$(sliders[k]).addEventListener('input',e=>{live=false;wx={...wx,[k]:+e.target.value,source:'manual'};$('v_'+sliders[k].slice(2)).textContent=(+e.target.value).toFixed(k==='p'?1:0);render();});}
   $('live').onclick=()=>{live=true;fetchSky();};
-  $('play').onclick=()=>{start();update();};
+  const playing=()=>!!nodes&&ctx.state==='running';
+  $('play').onclick=e=>{if(!playing()){start();update();}else if(e.detail<2)stop();}; // a double click still plays
   $('stop').onclick=stop;
+  $('vol').oninput=()=>{$('vol_v').textContent=$('vol').value;if(nodes)nodes.out.gain.setTargetAtTime(volume(),ctx.currentTime,0.2);};
   $('quiet').onclick=e=>{quiet=!quiet;e.target.setAttribute('aria-pressed',quiet);e.target.textContent=quiet?'Quiet mode: on':'Quiet mode';render();};
+
+  // buttons and the one spoken line: what is playing, and what the feed is doing
+  function ui(){
+    const on=playing(), play=$('play'), stopB=$('stop');
+    play.textContent=on?'Playing':'Play the sky'; play.setAttribute('aria-pressed',on);
+    if(!nodes&&document.activeElement===stopB) play.focus();
+    stopB.disabled=!nodes;
+    const what=on?{live:'Playing the sky over Carbondale.',manual:'Playing your own weather.',default:'Playing.'}[wx.source]:'';
+    const line=[what,live?note:''].filter(Boolean).join(' ');
+    if($('status').textContent!==line) $('status').textContent=line;
+  }
 
   function render(){
     const P=params();
-    const when=wx.time?new Date(wx.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'—';
-    const src={live:'Live sky · '+when,manual:'Manual weather',default:'Quiet default'}[wx.source];
+    const when=wx.time?' · '+new Date(wx.time+'Z').toLocaleTimeString([], {hour:'numeric',minute:'2-digit',timeZone:'UTC'}):'';
+    const src={live:'Live sky'+when,manual:'Manual weather',default:'Quiet default'}[wx.source];
     $('readout').innerHTML=
       `<div>Pressure<b>${(+wx.p).toFixed(1)} hPa</b></div><div>Wind<b>${(+wx.w).toFixed(0)} km/h</b></div><div>Clouds<b>${(+wx.c).toFixed(0)}%</b></div>`+
       `<div>Temp<b>${(+wx.t).toFixed(1)}°C</b></div><div>Humidity<b>${(+wx.h).toFixed(0)}%</b></div><div>Source<b style="font-size:12px">${src}</b></div>`;
     $('map').textContent=`Root ${P.root.toFixed(2)} Hz (${P.cents>=0?'+':''}${P.cents.toFixed(0)}¢ from 108) · pulse ${P.pulse.toFixed(2)} Hz · tone ${Math.round(P.cutoff)} Hz · beating ${P.beat.toFixed(2)} Hz · space ${Math.round(P.space*100)}%`;
-    update();
+    update(); ui();
   }
 
   // ---- visuals ----
@@ -244,14 +284,20 @@
   function resize(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;parts=Array.from({length:140},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()}));}
   addEventListener('resize',resize); resize();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // sky colours at the top, middle and horizon, mixed in RGB so no blend turns green
+  const NIGHT=[[7,8,18],[16,14,34],[37,25,56]], DUSK=[[33,40,80],[124,70,97],[189,120,40]], DAY=[[48,111,166],[98,154,198],[151,189,216]];
+  const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+  const skyColours=(d,cl)=>DUSK.map((dusk,i)=>{
+    const c=d<0.5?mix(NIGHT[i],dusk,d*2):mix(dusk,DAY[i],d*2-1), grey=(c[0]+c[1]+c[2])/3;
+    return `rgb(${mix(c,[grey,grey,grey],cl*0.7).map(v=>Math.round(v*(1-cl*0.3)))})`; // clouds grey and dim it
+  });
   let last=performance.now(), phase=0;
   function frame(now){
     const dt=Math.min(0.05,(now-last)/1000); last=now;
     const P=params(); phase+=dt*P.pulse*Math.PI*2;
     const d=wx.day, cl=norm(wx.c,0,100);
-    const top=`hsl(${lerp(232,208,d)} ${lerp(45,55,d)*(1-cl*0.7)}% ${lerp(5,42,d)*(1-cl*0.35)}%)`;
-    const bot=`hsl(${lerp(260,32,d*0.6+0.2)} ${lerp(30,70,1-cl)*lerp(0.6,1,d)}% ${lerp(12,62,d)*(1-cl*0.3)}%)`;
-    const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,top); grd.addColorStop(1,bot);
+    const [top,mid,low]=skyColours(d,cl);
+    const grd=g.createLinearGradient(0,0,0,H); grd.addColorStop(0,top); grd.addColorStop(0.55,mid); grd.addColorStop(1,low);
     g.fillStyle=grd; g.fillRect(0,0,W,H);
     // pulsing glow at the horizon
     const pulse=0.5+0.5*Math.sin(phase), rad=Math.min(W,H)*lerp(0.35,0.55,pulse*P.depth*2);
